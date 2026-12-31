@@ -35,8 +35,14 @@ if [ ! -d /Applications/Xcode.app ]; then
     SWIFT_FLAGS+=(--build-system native -Xswiftc -sdk -Xswiftc "$SDK26")
   fi
 fi
-swift build -c release "${SWIFT_FLAGS[@]}"
-BIN="$(swift build -c release "${SWIFT_FLAGS[@]}" --show-bin-path)/EasyUp"
+# macOS ships bash 3.2, where an empty array fails under `set -u`.
+if [ "${#SWIFT_FLAGS[@]}" -gt 0 ]; then
+  swift build -c release "${SWIFT_FLAGS[@]}"
+  BIN="$(swift build -c release "${SWIFT_FLAGS[@]}" --show-bin-path)/EasyUp"
+else
+  swift build -c release
+  BIN="$(swift build -c release --show-bin-path)/EasyUp"
+fi
 if [ ! -x "$BIN" ]; then
   echo "error: binary not found at $BIN" >&2
   exit 1
