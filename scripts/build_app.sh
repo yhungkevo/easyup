@@ -11,16 +11,12 @@ BUNDLE_ID="app.easyup.mac"
 VERSION="$(tr -d '[:space:]' < VERSION)"
 BUILD_NUMBER="$(echo "$VERSION" | tr -cd '0-9')"
 [ -n "$BUILD_NUMBER" ] || BUILD_NUMBER="1"
-GITHUB_REPO="${EASYUP_GITHUB_REPO:-easyup}"
-GITHUB_OWNER="${EASYUP_GITHUB_OWNER:-}"
-# Default owner: the GitHub account in the origin remote, when there is one.
-if [ -z "$GITHUB_OWNER" ]; then
-  ORIGIN_URL="$(git remote get-url origin 2>/dev/null || true)"
-  case "$ORIGIN_URL" in
-    git@github.com:*) GITHUB_OWNER="${ORIGIN_URL#git@github.com:}"; GITHUB_OWNER="${GITHUB_OWNER%%/*}" ;;
-    https://github.com/*) GITHUB_OWNER="${ORIGIN_URL#https://github.com/}"; GITHUB_OWNER="${GITHUB_OWNER%%/*}" ;;
-  esac
-fi
+# Default GitHub repository for in-app updates. Change it here or override it with
+# EASYUP_GITHUB_OWNER / EASYUP_GITHUB_REPO when running this script.
+DEFAULT_GITHUB_OWNER="yhungkevo"
+DEFAULT_GITHUB_REPO="easyup"
+GITHUB_OWNER="${EASYUP_GITHUB_OWNER:-$DEFAULT_GITHUB_OWNER}"
+GITHUB_REPO="${EASYUP_GITHUB_REPO:-$DEFAULT_GITHUB_REPO}"
 DIST="$ROOT/dist"
 APP="$DIST/$DISPLAY_NAME.app"
 ASSET="easyup-$VERSION"

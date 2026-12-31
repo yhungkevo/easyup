@@ -49,12 +49,13 @@ Build note: when only Command Line Tools are installed (no Xcode), the default S
 
 The app reads the latest release from `https://api.github.com/repos/<owner>/<repo>/releases/latest` and expects two assets on the release: `easyup-<version>.zip` and `easyup-<version>.dmg`.
 
-1. Create a GitHub repository for easyup! and add it as `origin`.
-2. The build reads the default repository from `origin` (owner) and `easyup` (repo name). To choose a different one, set it explicitly:
-   `EASYUP_GITHUB_OWNER=<your-name> EASYUP_GITHUB_REPO=<repo> bash scripts/build_app.sh`
-   You can also type `owner/repo` in Settings → Updates at any time.
-3. To publish an update, run `bash scripts/release.sh 2.0.1 "What changed"`. This updates `VERSION`, commits, creates tag `v2.0.1` and pushes. The workflow in `.github/workflows/release.yml` downloads the tools, builds the app, ZIP and DMG, and creates the GitHub Release with those files.
-4. The installed app finds the new release at its next check (or with Check for updates) and installs it in place.
+The default repository is `yhungkevo/easyup`. To use a different one, set it in the build:
+`EASYUP_GITHUB_OWNER=<your-name> EASYUP_GITHUB_REPO=<repo> bash scripts/build_app.sh`
+You can also type `owner/repo` in Settings → Updates at any time.
+
+**Private repositories:** the app checks releases without a sign-in, and GitHub hides releases of private repositories from that check. The updater shows "No releases were found" for a private repository. Make the repository public, or add the release assets in another way, to let installed apps find updates.
+
+To publish an update, run `bash scripts/release.sh 2.0.1 "What changed"`. This updates `VERSION`, commits, creates tag `v2.0.1` and pushes. The workflow in `.github/workflows/release.yml` downloads the tools, builds the app, ZIP and DMG, and creates the GitHub Release with those files. The installed app finds the new release at its next check (or with Check for updates) and installs it in place.
 
 In-app updates need the app to run from a writable folder (usually `/Applications`) and not from a translocated download. If the app cannot replace itself, it says why and offers the release page instead.
 
