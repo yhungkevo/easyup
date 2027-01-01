@@ -53,7 +53,7 @@ The default repository is `yhungkevo/easyup`. To use a different one, set it in 
 `EASYUP_GITHUB_OWNER=<your-name> EASYUP_GITHUB_REPO=<repo> bash scripts/build_app.sh`
 You can also type `owner/repo` in Settings → Updates at any time.
 
-**Private repositories:** the app checks releases without a sign-in, and GitHub hides releases of private repositories from that check. The updater shows "No releases were found" for a private repository. Make the repository public, or add the release assets in another way, to let installed apps find updates.
+The app checks releases without a sign-in, so the repository must stay public for the updater to work. A private repository gives "No releases were found" in the app.
 
 To publish an update, run `bash scripts/release.sh 2.0.1 "What changed"`. This updates `VERSION`, commits, creates tag `v2.0.1` and pushes. The workflow in `.github/workflows/release.yml` downloads the tools, builds the app, ZIP and DMG, and creates the GitHub Release with those files. The installed app finds the new release at its next check (or with Check for updates) and installs it in place.
 
@@ -93,6 +93,10 @@ scripts/
 - The update installer accepts only a zip whose app has the same bundle id and the version of the release it came from.
 - The app is not sandboxed, so the folder you pick is written directly. It does not request Accessibility, Automation or Screen Recording permissions.
 - Cookies stay on your Mac. yt-dlp reads them only when you select a browser or a cookies file.
+
+## License
+
+The code is proprietary. Copyright (c) 2026 yhungkevo. All rights reserved. You may view it on GitHub. You may not copy, modify or redistribute it without written permission. See `LICENSE`.
 
 ## Limits and next steps
 
