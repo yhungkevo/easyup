@@ -14,10 +14,6 @@ struct RootView: View {
 
             HStack(spacing: 0) {
                 SideRail()
-                    .padding(.leading, 14)
-                    .padding(.top, 46)
-                    .padding(.bottom, 14)
-
                 VStack(spacing: 0) {
                     ScreenHeader()
                     UpdateBanner()
@@ -31,7 +27,7 @@ struct RootView: View {
                 VStack {
                     Spacer()
                     NoticeToast(text: notice)
-                        .padding(.bottom, 26)
+                        .padding(.bottom, 24)
                 }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .allowsHitTesting(false)
@@ -44,9 +40,8 @@ struct RootView: View {
             }
         }
         .easyTheme(settings.themePalette)
-        .animation(.spring(response: 0.4, dampingFraction: 0.85), value: model.notice)
-        .animation(.easeInOut(duration: 0.2), value: model.tab)
-        .animation(.easeInOut(duration: 0.18), value: dropTargeted)
+        .animation(.easeOut(duration: 0.16), value: model.notice)
+        .animation(.easeOut(duration: 0.10), value: dropTargeted)
         .ignoresSafeArea()
         .onDrop(
             of: [UTType.fileURL.identifier, UTType.url.identifier, UTType.plainText.identifier],
@@ -66,13 +61,10 @@ struct RootView: View {
         switch model.tab {
         case .downloads:
             DownloadsView()
-                .transition(.opacity)
         case .editor:
             EditorHubView()
-                .transition(.opacity)
         case .settings:
             SettingsView()
-                .transition(.opacity)
         }
     }
 
@@ -116,65 +108,76 @@ struct RootView: View {
     }
 }
 
-// MARK: - Side rail
+// MARK: - Sidebar
 
 struct SideRail: View {
     @EnvironmentObject private var model: AppModel
-    @Namespace private var namespace
+    @Environment(\.easyTheme) private var theme
 
     var body: some View {
-        VStack(spacing: 8) {
-            BrandMark(size: 42)
-                .padding(.top, 16)
-                .padding(.bottom, 8)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 9) {
+                BrandMark(size: 26)
+                Text("easyup!")
+                    .font(.system(size: 17, weight: .semibold, design: .serif))
+                    .foregroundStyle(Luxury.paper)
+            }
+            .padding(.leading, 18)
+            .padding(.top, 50)
+            .padding(.bottom, 24)
 
-            RailNavButton(icon: "arrow.down.circle.fill", title: "Downloads", selected: model.tab == .downloads, namespace: namespace) {
-                withAnimation(.spring(response: 0.38, dampingFraction: 0.72)) { model.tab = .downloads }
+            Text("WORKSPACE")
+                .font(.system(size: 10, weight: .semibold))
+                .tracking(0.9)
+                .foregroundStyle(Color.white.opacity(0.34))
+                .padding(.horizontal, 18)
+                .padding(.bottom, 6)
+
+            VStack(spacing: 2) {
+                SidebarNavButton(icon: "arrow.down.circle", title: "Downloads", selected: model.tab == .downloads) {
+                    model.tab = .downloads
+                }
+                SidebarNavButton(icon: "scissors", title: "Editor", selected: model.tab == .editor) {
+                    model.tab = .editor
+                }
+                SidebarNavButton(icon: "slider.horizontal.3", title: "Settings", selected: model.tab == .settings) {
+                    model.tab = .settings
+                }
             }
-            RailNavButton(icon: "scissors", title: "Editor", selected: model.tab == .editor, namespace: namespace) {
-                withAnimation(.spring(response: 0.38, dampingFraction: 0.72)) { model.tab = .editor }
-            }
-            RailNavButton(icon: "slider.horizontal.3", title: "Settings", selected: model.tab == .settings, namespace: namespace) {
-                withAnimation(.spring(response: 0.38, dampingFraction: 0.72)) { model.tab = .settings }
-            }
+            .padding(.horizontal, 10)
 
             Spacer(minLength: 12)
 
-            ToolPulseButton()
-                .padding(.bottom, 8)
+            SidebarToolsRow()
+                .padding(.horizontal, 10)
+                .padding(.bottom, 12)
         }
-        .padding(.horizontal, 10)
-        .frame(width: 88)
-        .frame(maxHeight: .infinity)
+        .frame(width: 204)
+        .frame(maxHeight: .infinity, alignment: .top)
         .background {
             ZStack {
-                RoundedRectangle(cornerRadius: 34, style: .continuous)
-                    .fill(.ultraThinMaterial)
-                RoundedRectangle(cornerRadius: 34, style: .continuous)
-                    .fill(LinearGradient(
-                        colors: [Color.white.opacity(0.13), Color.white.opacity(0.03), Color.white.opacity(0.05)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ))
+                Color(hex: 0x09090B).opacity(0.55)
+                LinearGradient(
+                    colors: [Color.white.opacity(0.03), .clear],
+                    startPoint: .top,
+                    endPoint: .center
+                )
             }
+            .ignoresSafeArea()
         }
-        .overlay {
-            RoundedRectangle(cornerRadius: 34, style: .continuous)
-                .strokeBorder(LinearGradient(
-                    colors: [Color.white.opacity(0.4), Color.white.opacity(0.07), Color.white.opacity(0.15)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ), lineWidth: 1)
+        .overlay(alignment: .trailing) {
+            Rectangle()
+                .fill(Color.white.opacity(0.07))
+                .frame(width: 1)
+                .ignoresSafeArea()
         }
-        .shadow(color: .black.opacity(0.3), radius: 22, x: 0, y: 12)
     }
 }
 
-struct RailNavButton: View {
+struct SidebarNavButton: View {
     let icon: String
     let title: String
     let selected: Bool
-    let namespace: Namespace.ID
     let action: () -> Void
 
     @Environment(\.easyTheme) private var theme
@@ -182,87 +185,91 @@ struct RailNavButton: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 5) {
+            HStack(spacing: 9) {
                 Image(systemName: icon)
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.system(size: 13.5, weight: .medium))
                     .symbolRenderingMode(.hierarchical)
-                    .symbolEffect(.bounce, value: selected)
-                    .frame(height: 23)
+                    .foregroundStyle(selected ? theme.accent : Color.white.opacity(hover ? 0.78 : 0.54))
+                    .frame(width: 18)
                 Text(title)
-                    .font(.system(size: 9.5, weight: .bold, design: .rounded))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .font(.system(size: 13, weight: selected ? .semibold : .medium))
+                    .foregroundStyle(selected ? Color.white.opacity(0.96) : Color.white.opacity(hover ? 0.84 : 0.62))
+                Spacer(minLength: 0)
             }
-            .foregroundStyle(selected ? Color.white : Color.white.opacity(hover ? 0.92 : 0.55))
-            .frame(width: 68, height: 58)
-            .background {
+            .padding(.horizontal, 9)
+            .frame(height: 32)
+            .background(
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(selected ? theme.accent.opacity(0.15) : (hover ? Color.white.opacity(0.055) : Color.clear))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .strokeBorder(selected ? theme.accent.opacity(0.26) : Color.clear, lineWidth: 0.8)
+            )
+            .overlay(alignment: .leading) {
                 if selected {
-                    RoundedRectangle(cornerRadius: 19, style: .continuous)
-                        .fill(LinearGradient(
-                            colors: [theme.accent.opacity(0.58), theme.accent2.opacity(0.4)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ))
-                        .overlay(RoundedRectangle(cornerRadius: 19, style: .continuous)
-                            .strokeBorder(Color.white.opacity(0.34), lineWidth: 1))
-                        .shadow(color: theme.glow.opacity(0.5), radius: 14, x: 0, y: 6)
-                        .matchedGeometryEffect(id: "rail.selection", in: namespace)
-                } else if hover {
-                    RoundedRectangle(cornerRadius: 19, style: .continuous)
-                        .fill(Color.white.opacity(0.09))
+                    RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                        .fill(theme.accent)
+                        .frame(width: 2.5, height: 15)
+                        .offset(x: 1)
                 }
             }
-            .scaleEffect(hover && !selected ? 1.06 : 1)
-            .contentShape(RoundedRectangle(cornerRadius: 19, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
         }
         .buttonStyle(PressBounceStyle())
         .onHover { hover = $0 }
-        .animation(.spring(response: 0.3, dampingFraction: 0.65), value: hover)
+        .animation(.easeOut(duration: 0.10), value: hover)
         .help(title)
         .accessibilityLabel(title)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
-struct ToolPulseButton: View {
+struct SidebarToolsRow: View {
     @EnvironmentObject private var model: AppModel
-    @Environment(\.easyTheme) private var theme
     @State private var hover = false
 
     private var color: Color {
-        if !model.toolStatus.ytDlpFound { return Color(hex: 0xFF6B81) }
-        return model.toolStatus.ffmpegFound ? Color(hex: 0x3EE08F) : Color(hex: 0xFFC857)
+        if !model.toolStatus.ytDlpFound { return Color(hex: 0xE0737E) }
+        return model.toolStatus.ffmpegFound ? Color(hex: 0x73C993) : Color(hex: 0xE0B45C)
     }
 
     var body: some View {
-        Button {
-            withAnimation(.spring(response: 0.38, dampingFraction: 0.72)) { model.tab = .settings }
-        } label: {
-            VStack(spacing: 5) {
-                ZStack {
-                    Circle().fill(color.opacity(hover ? 0.28 : 0.16)).frame(width: 36, height: 36)
-                    Circle().strokeBorder(color.opacity(hover ? 0.8 : 0.45), lineWidth: 1.2).frame(width: 36, height: 36)
-                    Circle().fill(color).frame(width: 9, height: 9).shadow(color: color.opacity(0.9), radius: 6)
+        VStack(spacing: 10) {
+            Rectangle()
+                .fill(Luxury.hairline)
+                .frame(height: 1)
+            Button {
+                model.tab = .settings
+            } label: {
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(color)
+                        .frame(width: 7, height: 7)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(model.toolStatus.label)
+                            .font(.system(size: 11.5, weight: .medium))
+                            .foregroundStyle(Color.white.opacity(hover ? 0.9 : 0.72))
+                        Text("Tools")
+                            .font(.system(size: 10))
+                            .foregroundStyle(Color.white.opacity(0.36))
+                    }
+                    Spacer(minLength: 0)
                 }
-                .frame(height: 23)
-                .scaleEffect(hover ? 1.08 : 1)
-                Text("Tools")
-                    .font(.system(size: 9.5, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white.opacity(hover ? 0.92 : 0.55))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
+                .background(
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .fill(Color.white.opacity(hover ? 0.06 : 0.025))
+                )
+                .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
             }
-            .frame(width: 68, height: 58)
-            .background {
-                if hover {
-                    RoundedRectangle(cornerRadius: 19, style: .continuous).fill(Color.white.opacity(0.09))
-                }
-            }
-            .contentShape(RoundedRectangle(cornerRadius: 19, style: .continuous))
+            .buttonStyle(PressBounceStyle())
+            .onHover { hover = $0 }
+            .animation(.easeOut(duration: 0.10), value: hover)
+            .help(tooltip)
+            .accessibilityLabel("Tool status: \(model.toolStatus.label)")
         }
-        .buttonStyle(PressBounceStyle())
-        .onHover { hover = $0 }
-        .animation(.spring(response: 0.3, dampingFraction: 0.65), value: hover)
-        .help(tooltip)
-        .accessibilityLabel("Tool status: \(model.toolStatus.label)")
     }
 
     private var tooltip: String {
@@ -283,7 +290,6 @@ struct ToolPulseButton: View {
 
 struct ScreenHeader: View {
     @EnvironmentObject private var model: AppModel
-    @Environment(\.easyTheme) private var theme
 
     private var title: String {
         switch model.tab {
@@ -296,45 +302,30 @@ struct ScreenHeader: View {
     private var subtitle: String {
         switch model.tab {
         case .downloads: return "Copy a link or drop it here. easyup! keeps the video."
-        case .editor: return "Drop any video. Easyup! fixes it and opens the editor."
+        case .editor: return "Drop any video. easyup! fixes it and opens the editor."
         case .settings: return "Make the window, downloads and tools yours."
         }
     }
 
-    private var icon: String {
-        switch model.tab {
-        case .downloads: return "arrow.down.circle.fill"
-        case .editor: return "scissors"
-        case .settings: return "slider.horizontal.3"
-        }
-    }
-
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 9) {
-                    Image(systemName: icon)
-                        .font(.system(size: 20, weight: .semibold))
-                        .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(theme.accent)
-                        .contentTransition(.symbolEffect(.replace))
-                    Text(title)
-                        .font(.system(size: 27, weight: .heavy, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.97))
-                        .contentTransition(.opacity)
-                }
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.96))
                 Text(subtitle)
-                    .font(.system(size: 12.5, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.52))
+                    .font(.system(size: 12.5, weight: .regular))
+                    .foregroundStyle(Color.white.opacity(0.48))
             }
-            Spacer()
+            Spacer(minLength: 12)
             ToolStatusChip(status: model.toolStatus) {
-                withAnimation(.spring(response: 0.38, dampingFraction: 0.72)) { model.tab = .settings }
+                model.tab = .settings
             }
+            .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 6 }
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 24)
-        .padding(.bottom, 12)
+        .padding(.horizontal, 28)
+        .padding(.top, 22)
+        .padding(.bottom, 14)
     }
 }
 
@@ -346,8 +337,8 @@ struct ToolStatusChip: View {
     @State private var hover = false
 
     private var color: Color {
-        if !status.ytDlpFound { return Color(hex: 0xFF6B81) }
-        return status.ffmpegFound ? Color(hex: 0x3EE08F) : Color(hex: 0xFFC857)
+        if !status.ytDlpFound { return Color(hex: 0xE0737E) }
+        return status.ffmpegFound ? Color(hex: 0x73C993) : Color(hex: 0xE0B45C)
     }
 
     var body: some View {
@@ -355,22 +346,25 @@ struct ToolStatusChip: View {
             HStack(spacing: 6) {
                 Circle()
                     .fill(color)
-                    .frame(width: 7, height: 7)
-                    .shadow(color: color.opacity(0.8), radius: 4)
+                    .frame(width: 6, height: 6)
                 Text(status.label)
-                    .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundStyle(.white.opacity(hover ? 0.95 : 0.75))
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(Color.white.opacity(hover ? 0.9 : 0.68))
             }
-            .padding(.horizontal, 11)
-            .padding(.vertical, 7)
-            .background(Capsule().fill(hover ? theme.accent.opacity(0.16) : Color.white.opacity(0.07)))
-            .overlay(Capsule().strokeBorder(Color.white.opacity(hover ? 0.3 : 0.12), lineWidth: 1))
-            .shadow(color: hover ? theme.glow.opacity(0.3) : .clear, radius: 10, x: 0, y: 4)
-            .scaleEffect(hover ? 1.04 : 1)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 5)
+            .background(
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(Color.white.opacity(hover ? 0.08 : 0.045))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .strokeBorder(Color.white.opacity(hover ? 0.16 : 0.09), lineWidth: 0.8)
+            )
         }
         .buttonStyle(PressBounceStyle())
         .onHover { hover = $0 }
-        .animation(.spring(response: 0.28, dampingFraction: 0.62), value: hover)
+        .animation(.easeOut(duration: 0.10), value: hover)
         .help(tooltip)
         .accessibilityLabel("Tool status: \(status.label)")
     }
@@ -393,21 +387,20 @@ struct ToolStatusChip: View {
 /// In-app notice shown under the header when a new version is ready.
 struct UpdateBanner: View {
     @EnvironmentObject private var updates: UpdateService
-    @Environment(\.easyTheme) private var theme
 
     var body: some View {
         if case .available(let release) = updates.phase, updates.bannerVisible {
             HStack(spacing: 12) {
                 Image(systemName: "arrow.down.circle.fill")
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(Color(hex: 0x7CE3B0))
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(Luxury.gold)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Update available — easyup! \(release.version)")
-                        .font(.system(size: 13, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.95))
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(Color.white.opacity(0.93))
                     Text(bannerDetail(release))
-                        .font(.system(size: 11.5, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.55))
+                        .font(.system(size: 11.5, weight: .regular))
+                        .foregroundStyle(Color.white.opacity(0.52))
                         .lineLimit(1)
                         .truncationMode(.tail)
                 }
@@ -422,12 +415,12 @@ struct UpdateBanner: View {
                         .buttonStyle(SecondaryButtonStyle())
                 }
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .frame(maxWidth: 1040)
-            .glassCard(cornerRadius: 18)
-            .padding(.horizontal, 24)
-            .padding(.bottom, 8)
+            .glassCard(cornerRadius: 12)
+            .padding(.horizontal, 28)
+            .padding(.bottom, 10)
             .transition(.move(edge: .top).combined(with: .opacity))
         }
     }
@@ -454,36 +447,30 @@ struct UpdateBanner: View {
 
 struct DropGlowOverlay: View {
     @Environment(\.easyTheme) private var theme
-    @State private var pulse = false
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.28)
+            Color.black.opacity(0.34)
 
-            RoundedRectangle(cornerRadius: 34, style: .continuous)
-                .strokeBorder(theme.accent.opacity(0.9), style: StrokeStyle(lineWidth: 3, dash: [14, 10]))
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(theme.accent.opacity(0.85), style: StrokeStyle(lineWidth: 2, dash: [10, 7]))
                 .padding(12)
 
-            VStack(spacing: 10) {
-                Image(systemName: "arrow.down.doc.fill")
-                    .font(.system(size: 34, weight: .semibold))
-                    .foregroundStyle(LinearGradient(colors: [theme.accent, theme.accent2], startPoint: .top, endPoint: .bottom))
-                    .symbolEffect(.bounce, value: pulse)
+            VStack(spacing: 8) {
+                Image(systemName: "arrow.down.doc")
+                    .font(.system(size: 28, weight: .medium))
+                    .foregroundStyle(theme.accent)
                 Text("Drop to collect or edit")
-                    .font(.system(size: 19, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.95))
                 Text("Links go to Downloads. Video files open in the Editor.")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.6))
+                    .font(.system(size: 12, weight: .regular))
+                    .foregroundStyle(Color.white.opacity(0.55))
             }
-            .padding(.horizontal, 28)
-            .padding(.vertical, 22)
-            .glassCard(cornerRadius: 28)
-            .scaleEffect(pulse ? 1.03 : 0.98)
+            .padding(.horizontal, 26)
+            .padding(.vertical, 20)
+            .glassCard(cornerRadius: 14)
         }
         .ignoresSafeArea()
-        .onAppear {
-            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { pulse = true }
-        }
     }
 }

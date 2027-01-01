@@ -132,7 +132,22 @@ cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 hdiutil create -volname "$DISPLAY_NAME" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
 rm -rf "$STAGE"
-hdiutil verify "$DMG" | tail -1
+VERIFY_LOG="$DIST/dmg-verify.log"
+VERIFY_OK=""
+for attempt in 1 2 3; do
+  if hdiutil verify "$DMG" >"$VERIFY_LOG" 2>&1; then
+    VERIFY_OK=1
+    tail -1 "$VERIFY_LOG"
+    break
+  fi
+  echo "hdiutil verify failed (attempt $attempt), retrying..." >&2
+  sleep 2
+done
+rm -f "$VERIFY_LOG"
+if [ -z "$VERIFY_OK" ]; then
+  echo "error: DMG verification failed" >&2
+  exit 1
+fi
 echo "APP: $APP"
 echo "ZIP: $ZIP"
 echo "DMG: $DMG"

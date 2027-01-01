@@ -7,7 +7,7 @@ struct SettingsToolsSection: View {
     @State private var testResult: String?
 
     var body: some View {
-        SettingsSection(title: "Tools & Cookies", icon: "wrench.and.screwdriver.fill", tint: Color(hex: 0xFFD36A)) {
+        SettingsSection(title: "Tools & Cookies", icon: "wrench.and.screwdriver", tint: Luxury.gold) {
             SettingRow(title: "yt-dlp", subtitle: toolCaption(for: model.toolStatus.ytDlp)) {
                 pathField(text: $settings.ytDlpPath, placeholder: model.toolStatus.ytDlp.url?.path ?? "Auto")
             }
@@ -45,7 +45,7 @@ struct SettingsToolsSection: View {
                     if let testResult {
                         Text(testResult)
                             .font(.system(size: 11.5, weight: .medium))
-                            .foregroundStyle(Color(hex: 0x7CE3A8))
+                            .foregroundStyle(Color(hex: 0x73C993))
                     }
                     Button("Test tools") { runTest() }
                         .buttonStyle(SecondaryButtonStyle())
@@ -78,11 +78,11 @@ struct SettingsToolsSection: View {
                     .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.45))
             }
-            .padding(.horizontal, 11)
-            .padding(.vertical, 7)
-            .background(Capsule().fill(Color.white.opacity(0.08)))
-            .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
-            .contentShape(Capsule())
+            .padding(.horizontal, 9)
+            .padding(.vertical, 6)
+            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.white.opacity(0.06)))
+            .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Color.white.opacity(0.10), lineWidth: 0.8))
+            .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
@@ -96,11 +96,11 @@ struct SettingsToolsSection: View {
                 .textFieldStyle(.plain)
                 .font(.system(size: 11.5, weight: .medium, design: .monospaced))
                 .foregroundStyle(.white.opacity(0.9))
-                .padding(.horizontal, 10)
-                .padding(.vertical, 7)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 6)
                 .frame(width: 220)
-                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.black.opacity(0.28)))
-                .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.black.opacity(0.26)))
+                .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Color.white.opacity(0.10), lineWidth: 0.8))
                 .help("Leave empty to find the tool automatically, or enter the full path to the tool.")
             if !text.wrappedValue.isEmpty {
                 Button("Auto") { text.wrappedValue = "" }

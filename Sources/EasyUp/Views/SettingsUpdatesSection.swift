@@ -6,7 +6,7 @@ struct SettingsUpdatesSection: View {
     @EnvironmentObject private var updates: UpdateService
 
     var body: some View {
-        SettingsSection(title: "Updates", icon: "arrow.triangle.2.circlepath", tint: Color(hex: 0x7CE3B0)) {
+        SettingsSection(title: "Updates", icon: "arrow.triangle.2.circlepath", tint: Luxury.gold) {
             SettingRow(title: "Version", subtitle: statusText) {
                 HStack(spacing: 8) {
                     if case .available(let release) = updates.phase {
@@ -39,7 +39,7 @@ struct SettingsUpdatesSection: View {
                             .monospacedDigit()
                             .foregroundStyle(.white.opacity(0.75))
                     }
-                    ProgressBar(progress: progress, indefinite: progress == 0, colors: [Color(hex: 0x56C8FF), Color(hex: 0x5B7CFF)])
+                    ProgressBar(progress: progress, indefinite: progress == 0, colors: [Luxury.gold, Luxury.goldBright])
                 }
                 .padding(.vertical, 10)
             }
@@ -49,14 +49,14 @@ struct SettingsUpdatesSection: View {
                 title: "Check automatically",
                 subtitle: "Checks GitHub at 12:00 AM and 12:00 PM every day, and when the app starts. A banner appears in the app when a new version is ready."
             ) {
-                ToggleSwitch(isOn: $settings.autoCheckUpdates, tint: Color(hex: 0x2FD98A), label: "Check for updates automatically")
+                ToggleSwitch(isOn: $settings.autoCheckUpdates, tint: Luxury.gold, label: "Check for updates automatically")
             }
             RowDivider()
             SettingRow(
                 title: "Install automatically",
                 subtitle: "Installs a new version as soon as it is found, then reopens easyup!. When off, you choose when to install."
             ) {
-                ToggleSwitch(isOn: $settings.autoInstallUpdates, tint: Color(hex: 0x2FD98A), label: "Install updates automatically")
+                ToggleSwitch(isOn: $settings.autoInstallUpdates, tint: Luxury.gold, label: "Install updates automatically")
             }
             RowDivider()
             SettingRow(
@@ -68,11 +68,11 @@ struct SettingsUpdatesSection: View {
                             .textFieldStyle(.plain)
                             .font(.system(size: 11.5, weight: .medium, design: .monospaced))
                             .foregroundStyle(.white.opacity(0.9))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 7)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 6)
                             .frame(width: 220)
-                            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.black.opacity(0.28)))
-                            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+                            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.black.opacity(0.26)))
+                            .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Color.white.opacity(0.10), lineWidth: 0.8))
                             .help("Repository that publishes releases, in owner/repo form. Example: yourname/easyup")
                         if !settings.updateRepository.isEmpty {
                             Button("Default") { settings.updateRepository = "" }

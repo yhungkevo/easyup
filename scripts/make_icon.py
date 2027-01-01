@@ -1,63 +1,66 @@
 #!/usr/bin/env python3
-"""Draws the app icon and builds assets/AppIcon.icns."""
+"""Draws the black and gold easyup! app icon and builds assets/AppIcon.icns."""
 import os
 import shutil
 import subprocess
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "assets")
 S = 2048
 
+FONT_CANDIDATES = [
+    "/System/Library/Fonts/Supplemental/Didot.ttc",
+    "/System/Library/Fonts/Supplemental/Baskerville.ttc",
+    "/System/Library/Fonts/Supplemental/Georgia Bold.ttf",
+    "/System/Library/Fonts/Supplemental/Times New Roman Bold.ttf",
+    "/System/Library/Fonts/NewYork.ttf",
+]
 
-def lerp(a, b, t):
-    return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
 
-
-def diagonal_gradient(size, c1, c2, c3):
-    small = 256
-    grad = Image.new("RGB", (small, small))
+def vertical_gradient(size, top, bottom):
+    grad = Image.new("RGB", (1, size))
     g = grad.load()
-    for y in range(small):
-        for x in range(small):
-            t = (x + y) / (2 * (small - 1))
-            if t < 0.5:
-                c = lerp(c1, c2, t / 0.5)
-            else:
-                c = lerp(c2, c3, (t - 0.5) / 0.5)
-            g[x, y] = c
+    for y in range(size):
+        t = y / max(1, size - 1)
+        g[0, y] = tuple(int(round(top[i] + (bottom[i] - top[i]) * t)) for i in range(3))
     return grad.resize((size, size), Image.BICUBIC)
 
 
-def stroke(draw, points, color, width):
-    draw.line(points, fill=color, width=width, joint="curve")
-    r = width / 2
-    for (x, y) in (points[0], points[-1]):
-        draw.ellipse([x - r, y - r, x + r, y + r], fill=color)
+def pick_font(size):
+    for path in FONT_CANDIDATES:
+        if os.path.exists(path):
+            try:
+                return ImageFont.truetype(path, size, index=0)
+            except Exception:
+                continue
+    return ImageFont.load_default()
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
 
     inset = int(S * 0.035)
-    radius = int(S * 0.235)
+    radius = int(S * 0.225)
 
-    base = diagonal_gradient(S, (58, 132, 255), (103, 84, 255), (170, 66, 240)).convert("RGBA")
+    # Obsidian base.
+    base = vertical_gradient(S, (30, 30, 34), (6, 6, 8)).convert("RGBA")
 
-    # Glass sheen and a warm glow, both soft.
+    # Soft warm gold light from the top right.
+    glow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    ImageDraw.Draw(glow).ellipse(
+        [S * 0.42, -S * 0.30, S * 1.20, S * 0.62], fill=(201, 164, 92, 58)
+    )
+    glow = glow.filter(ImageFilter.GaussianBlur(S * 0.11))
+    base.alpha_composite(glow)
+
+    # A quiet sheen on the top edge.
     sheen = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     ImageDraw.Draw(sheen).ellipse(
-        [-S * 0.25, -S * 0.55, S * 0.95, S * 0.45], fill=(255, 255, 255, 82)
+        [-S * 0.20, -S * 0.55, S * 0.95, S * 0.30], fill=(255, 255, 255, 26)
     )
     sheen = sheen.filter(ImageFilter.GaussianBlur(S * 0.09))
     base.alpha_composite(sheen)
-
-    glow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    ImageDraw.Draw(glow).ellipse(
-        [S * 0.45, S * 0.45, S * 1.30, S * 1.25], fill=(255, 92, 170, 95)
-    )
-    glow = glow.filter(ImageFilter.GaussianBlur(S * 0.12))
-    base.alpha_composite(glow)
 
     # Rounded square mask.
     mask = Image.new("L", (S, S), 0)
@@ -65,43 +68,44 @@ def main():
     icon = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     icon.paste(base, (0, 0), mask)
 
-    # Inner border: brighter on the top, softer on the bottom.
+    # Gold outer border and a fine inner hairline.
     border = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    w = int(S * 0.012)
-    ImageDraw.Draw(border).rounded_rectangle(
+    bd = ImageDraw.Draw(border)
+    w = int(S * 0.010)
+    bd.rounded_rectangle(
         [inset + w // 2, inset + w // 2, S - inset - w // 2, S - inset - w // 2],
-        radius=radius, outline=(255, 255, 255, 84), width=w,
+        radius=radius, outline=(214, 182, 112, 235), width=w,
+    )
+    inner = inset + int(S * 0.042)
+    bd.rounded_rectangle(
+        [inner, inner, S - inner, S - inner],
+        radius=max(1, radius - int(S * 0.030)), outline=(255, 255, 255, 34), width=int(S * 0.003),
     )
     icon.alpha_composite(border)
 
-    # Down arrow geometry.
-    cx = S // 2
-    shaft_top = int(S * 0.300)
-    shaft_bottom = int(S * 0.625)
-    head_y = int(S * 0.505)
-    half_w = int(S * 0.158)
-    line_w = int(S * 0.102)
+    # Gold serif monogram.
+    font = pick_font(int(S * 0.56))
+    text = "e!"
+    probe = ImageDraw.Draw(Image.new("RGBA", (8, 8)))
+    left, top, right, bottom = probe.textbbox((0, 0), text, font=font)
+    tw, th = right - left, bottom - top
+    tx = (S - tw) / 2 - left
+    ty = (S - th) / 2 - top - int(S * 0.012)
 
-    def arrow(dy):
-        return (
-            [(cx, shaft_top + dy), (cx, shaft_bottom + dy)],
-            [(cx - half_w, head_y + dy), (cx, shaft_bottom + int(S * 0.095) + dy), (cx + half_w, head_y + dy)],
-        )
+    text_mask = Image.new("L", (S, S), 0)
+    ImageDraw.Draw(text_mask).text((tx, ty), text, font=font, fill=255)
 
-    # Soft shadow under the arrow.
+    # Soft shadow behind the letters.
     shadow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    sd = ImageDraw.Draw(shadow)
-    for pts in arrow(int(S * 0.018)):
-        stroke(sd, pts, (8, 12, 48, 130), line_w)
-    shadow = shadow.filter(ImageFilter.GaussianBlur(S * 0.012))
+    shadow_mask = Image.new("L", (S, S), 0)
+    ImageDraw.Draw(shadow_mask).text((tx, ty + int(S * 0.014)), text, font=font, fill=170)
+    shadow_mask = shadow_mask.filter(ImageFilter.GaussianBlur(S * 0.012))
+    shadow.paste((0, 0, 0, 255), (0, 0), shadow_mask)
     icon.alpha_composite(shadow)
 
-    # Crisp white arrow.
-    layer = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    ad = ImageDraw.Draw(layer)
-    for pts in arrow(0):
-        stroke(ad, pts, (255, 255, 255, 255), line_w)
-    icon.alpha_composite(layer)
+    # Brushed gold gradient through the text mask.
+    gold = vertical_gradient(S, (242, 223, 174), (176, 137, 70)).convert("RGBA")
+    icon.paste(gold, (0, 0), text_mask)
 
     final = icon.resize((1024, 1024), Image.LANCZOS)
     final.save(os.path.join(OUT, "AppIcon-1024.png"))

@@ -19,17 +19,17 @@ enum VideoQuality: String, CaseIterable, Identifiable {
 
 /// Color mood behind the translucent window.
 enum BackdropTheme: String, CaseIterable, Identifiable {
-    case aurora
-    case ember
-    case graphite
+    case onyx
+    case champagne
+    case platinum
 
     var id: String { rawValue }
 
     var label: String {
         switch self {
-        case .aurora: return "Aurora"
-        case .ember: return "Ember"
-        case .graphite: return "Graphite"
+        case .onyx: return "Onyx"
+        case .champagne: return "Champagne"
+        case .platinum: return "Platinum"
         }
     }
 }
@@ -148,7 +148,7 @@ final class AppSettings: ObservableObject {
     /// How strong the dark tint over the desktop blur is. Lower is clearer.
     @Published var windowOpacity: Double {
         didSet {
-            let clamped = min(max(windowOpacity, 0.3), 1.0)
+            let clamped = min(max(windowOpacity, 0.35), 1.0)
             if clamped != windowOpacity { windowOpacity = clamped; return }
             store.set(windowOpacity, forKey: Keys.windowOpacity)
         }
@@ -178,8 +178,8 @@ final class AppSettings: ObservableObject {
         updateRepository = d.string(forKey: Keys.updateRepository) ?? ""
         autoCheckUpdates = d.object(forKey: Keys.autoCheckUpdates) as? Bool ?? true
         autoInstallUpdates = d.object(forKey: Keys.autoInstallUpdates) as? Bool ?? false
-        backdropTheme = BackdropTheme(rawValue: d.string(forKey: Keys.backdropTheme) ?? "") ?? .aurora
-        windowOpacity = min(max(d.object(forKey: Keys.windowOpacity) as? Double ?? 0.82, 0.3), 1.0)
+        backdropTheme = BackdropTheme(rawValue: d.string(forKey: Keys.backdropTheme) ?? "") ?? .onyx
+        windowOpacity = min(max(d.object(forKey: Keys.windowOpacity) as? Double ?? 0.78, 0.35), 1.0)
     }
 
     var downloadDirectoryURL: URL {
@@ -219,7 +219,7 @@ final class AppSettings: ObservableObject {
         updateRepository = ""
         autoCheckUpdates = true
         autoInstallUpdates = false
-        backdropTheme = .aurora
-        windowOpacity = 0.82
+        backdropTheme = .onyx
+        windowOpacity = 0.78
     }
 }

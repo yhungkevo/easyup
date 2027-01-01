@@ -276,7 +276,9 @@ struct EasyUpApp: App {
                 .environmentObject(model.importer)
                 .environmentObject(model.updates)
         } label: {
-            Image(systemName: "arrow.down.circle")
+            Image(nsImage: MenuBarGlyph.image())
+                .renderingMode(.template)
+                .accessibilityLabel("easyup!")
         }
         .menuBarExtraStyle(.menu)
     }

@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Blurs whatever is behind the window so the desktop shows through the glass.
 struct DesktopBlur: NSViewRepresentable {
-    var material: NSVisualEffectView.Material = .hudWindow
+    var material: NSVisualEffectView.Material = .underWindowBackground
 
     func makeNSView(context: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()
@@ -22,108 +22,85 @@ struct DesktopBlur: NSViewRepresentable {
     }
 }
 
+/// Static backdrop. One dark scrim over the desktop blur and two soft gold lights.
+/// No moving layers, so tab changes stay fast.
 struct AmbientBackground: View {
     @EnvironmentObject private var settings: AppSettings
     @Environment(\.easyTheme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// True for the main window: blurs the desktop and honors the see-through setting.
     var translucent: Bool = false
-
-    @State private var drift = false
 
     var body: some View {
         ZStack {
             if translucent {
                 DesktopBlur()
             }
-            LinearGradient(colors: theme.base, startPoint: .topLeading, endPoint: .bottomTrailing)
+            LinearGradient(colors: theme.base, startPoint: .top, endPoint: .bottom)
                 .opacity(translucent ? settings.windowOpacity : 1)
 
-            GeometryReader { geo in
-                ZStack(alignment: .topLeading) {
-                    orb(theme.orbs[0], size: 700, x: -190, y: -240)
-                    orb(theme.orbs[1], size: 640, x: geo.size.width - 310, y: -180)
-                    orb(theme.orbs[2], size: 720, x: geo.size.width * 0.28, y: geo.size.height - 230)
-                    orb(theme.orbs[3], size: 600, x: -140, y: geo.size.height - 240)
-                }
-                .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
-                .opacity(translucent ? (0.45 + 0.35 * (1 - settings.windowOpacity)) : 0.8)
-                .offset(x: drift ? 16 : -16, y: drift ? -10 : 12)
-                .animation(reduceMotion ? nil : .easeInOut(duration: 16).repeatForever(autoreverses: true), value: drift)
-                .allowsHitTesting(false)
-            }
+            RadialGradient(
+                colors: [theme.orbs[0].opacity(translucent ? 0.30 : 0.22), .clear],
+                center: .topTrailing,
+                startRadius: 0,
+                endRadius: 560
+            )
+            .opacity(translucent ? (0.45 + 0.55 * (1 - settings.windowOpacity)) : 0.8)
+
+            RadialGradient(
+                colors: [theme.orbs[1].opacity(translucent ? 0.12 : 0.08), .clear],
+                center: .bottomLeading,
+                startRadius: 0,
+                endRadius: 520
+            )
+            .opacity(translucent ? (0.4 + 0.6 * (1 - settings.windowOpacity)) : 0.8)
 
             LinearGradient(
-                colors: [Color.white.opacity(translucent ? 0.09 : 0.06), .clear, Color.white.opacity(0.03)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
+                colors: [Color.white.opacity(0.035), .clear],
+                startPoint: .top,
+                endPoint: .center
             )
-            .allowsHitTesting(false)
         }
         .ignoresSafeArea()
-        .onAppear { drift = true }
-    }
-
-    private func orb(_ color: Color, size: CGFloat, x: CGFloat, y: CGFloat) -> some View {
-        Circle()
-            .fill(RadialGradient(
-                colors: [color.opacity(0.58), color.opacity(0.12), .clear],
-                center: .center,
-                startRadius: 0,
-                endRadius: size * 0.5
-            ))
-            .frame(width: size, height: size)
-            .offset(x: x, y: y)
     }
 }
 
 // MARK: - Glass card
 
+/// Apple-style translucent surface. A flat tinted fill keeps text clear and
+/// avoids a second blur pass per card.
 struct GlassCard: ViewModifier {
-    var cornerRadius: CGFloat = 26
+    var cornerRadius: CGFloat = 14
 
     func body(content: Content) -> some View {
         content
             .background(
                 ZStack {
                     RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(.ultraThinMaterial)
+                        .fill(Luxury.surface.opacity(0.76))
                     RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                         .fill(LinearGradient(
-                            colors: [Color.white.opacity(0.13), Color.white.opacity(0.045), Color.white.opacity(0.025)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ))
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(LinearGradient(
-                            colors: [Color.white.opacity(0.12), .clear],
+                            colors: [Color.white.opacity(0.06), Color.white.opacity(0.015)],
                             startPoint: .top,
-                            endPoint: .center
+                            endPoint: .bottom
                         ))
-                        .blendMode(.plusLighter)
                 }
             )
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(LinearGradient(
-                        colors: [Color.white.opacity(0.42), Color.white.opacity(0.08), Color.white.opacity(0.16)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ), lineWidth: 1)
+                    .strokeBorder(Luxury.hairline, lineWidth: 1)
             )
-            .shadow(color: .black.opacity(0.32), radius: 22, x: 0, y: 12)
-            .shadow(color: .black.opacity(0.14), radius: 3, x: 0, y: 1)
+            .shadow(color: .black.opacity(0.22), radius: 12, x: 0, y: 4)
     }
 }
 
 extension View {
-    func glassCard(cornerRadius: CGFloat = 26) -> some View {
+    func glassCard(cornerRadius: CGFloat = 14) -> some View {
         modifier(GlassCard(cornerRadius: cornerRadius))
     }
 }
 
-// MARK: - Reactive buttons
+// MARK: - Buttons
 
 struct ReactiveButtonBody: View {
     let configuration: ButtonStyle.Configuration
@@ -135,74 +112,58 @@ struct ReactiveButtonBody: View {
 
     var body: some View {
         let pressed = configuration.isPressed
-        let glow = hover && isEnabled
+        let active = hover && isEnabled
         return configuration.label
-            .font(.system(size: primary ? 13.5 : 12.5, weight: .semibold, design: .rounded))
-            .foregroundStyle(primary ? Color.white : Color.white.opacity(0.94))
-            .padding(.horizontal, primary ? 17 : 13)
-            .padding(.vertical, primary ? 9 : 7.5)
-            .background { background(pressed: pressed, glow: glow) }
-            .overlay { border(pressed: pressed, glow: glow) }
+            .font(.system(size: primary ? 13 : 12.5, weight: primary ? .semibold : .medium))
+            .foregroundStyle(primary ? Luxury.ink : Color.white.opacity(0.92))
+            .padding(.horizontal, primary ? 14 : 11)
+            .padding(.vertical, primary ? 7 : 6)
+            .background { background(pressed: pressed, hover: active) }
+            .overlay { border(hover: active) }
             .shadow(
-                color: shadowColor(pressed: pressed, glow: glow),
-                radius: glow ? 20 : 12,
+                color: primary ? theme.glow.opacity(pressed ? 0.12 : active ? 0.34 : 0.22) : .clear,
+                radius: active ? 8 : 5,
                 x: 0,
-                y: glow ? 8 : 5
+                y: 2
             )
-            .scaleEffect(pressed ? 0.94 : (glow ? 1.035 : 1))
-            .brightness(glow && !pressed ? 0.03 : 0)
-            .contentShape(Capsule())
+            .scaleEffect(pressed ? 0.98 : 1)
+            .brightness(active && !pressed ? 0.04 : 0)
+            .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             .onHover { hover = $0 }
-            .animation(.spring(response: 0.24, dampingFraction: 0.55), value: pressed)
-            .animation(.spring(response: 0.3, dampingFraction: 0.68), value: hover)
+            .animation(.easeOut(duration: 0.09), value: pressed)
+            .animation(.easeOut(duration: 0.12), value: hover)
     }
 
     @ViewBuilder
-    private func background(pressed: Bool, glow: Bool) -> some View {
+    private func background(pressed: Bool, hover: Bool) -> some View {
         if primary {
-            Capsule()
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(LinearGradient(
-                    colors: glow ? [theme.accent, theme.accent2] : [theme.accent.opacity(0.92), theme.accent2.opacity(0.92)],
+                    colors: hover
+                        ? [theme.accent2, theme.accent]
+                        : [theme.accent, theme.accent2.opacity(0.88)],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 ))
                 .overlay(
-                    Capsule().fill(RadialGradient(
-                        colors: [Color.white.opacity(glow ? 0.34 : 0.2), .clear],
-                        center: .topLeading,
-                        startRadius: 0,
-                        endRadius: 80
-                    ))
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Color.white.opacity(pressed ? 0.14 : 0))
                 )
-                .overlay(Capsule().fill(Color.white.opacity(pressed ? 0.16 : 0)))
         } else {
-            Capsule()
-                .fill(Color.white.opacity(pressed ? 0.2 : glow ? 0.15 : 0.085))
-                .overlay(Capsule().fill(theme.accent.opacity(glow ? 0.13 : 0)))
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(Color.white.opacity(pressed ? 0.14 : hover ? 0.10 : 0.06))
         }
     }
 
     @ViewBuilder
-    private func border(pressed: Bool, glow: Bool) -> some View {
+    private func border(hover: Bool) -> some View {
         if primary {
-            Capsule()
-                .strokeBorder(LinearGradient(
-                    colors: [Color.white.opacity(0.6), Color.white.opacity(0.08)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                ), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.28), lineWidth: 0.8)
         } else {
-            Capsule()
-                .strokeBorder(Color.white.opacity(glow ? 0.34 : 0.16), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(Color.white.opacity(hover ? 0.20 : 0.11), lineWidth: 0.8)
         }
-    }
-
-    private func shadowColor(pressed: Bool, glow: Bool) -> Color {
-        if primary {
-            if pressed { return theme.glow.opacity(0.25) }
-            return theme.glow.opacity(glow ? 0.58 : 0.4)
-        }
-        return glow ? theme.glow.opacity(0.26) : .clear
     }
 }
 
@@ -218,13 +179,12 @@ struct SecondaryButtonStyle: ButtonStyle {
     }
 }
 
-/// Springy press for icon buttons and menu items.
+/// Quick press feedback for icon buttons, rows and menu items.
 struct PressBounceStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.9 : 1)
-            .rotationEffect(.degrees(configuration.isPressed ? -2.5 : 0))
-            .animation(.spring(response: 0.22, dampingFraction: 0.48), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
     }
 }
 
@@ -241,20 +201,25 @@ struct IconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: systemName)
-                .font(.system(size: size * 0.43, weight: .semibold))
-                .foregroundStyle(tint.opacity(hover ? 1 : 0.8))
+                .font(.system(size: size * 0.42, weight: .medium))
+                .foregroundStyle(tint.opacity(hover ? 1 : 0.76))
                 .frame(width: size, height: size)
-                .background(Circle().fill(hover ? theme.accent.opacity(0.22) : Color.white.opacity(0.08)))
-                .overlay(Circle().strokeBorder(Color.white.opacity(hover ? 0.36 : 0.12), lineWidth: 1))
-                .shadow(color: hover ? theme.glow.opacity(0.45) : .clear, radius: 10, x: 0, y: 3)
-                .scaleEffect(hover ? 1.09 : 1)
-                .contentShape(Circle())
+                .background(
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .fill(Color.white.opacity(hover ? 0.12 : 0.05))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .strokeBorder(Color.white.opacity(hover ? 0.18 : 0.08), lineWidth: 0.8)
+                )
+                .scaleEffect(hover ? 1.03 : 1)
+                .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
         }
         .buttonStyle(PressBounceStyle())
         .help(help)
         .accessibilityLabel(help)
         .onHover { hover = $0 }
-        .animation(.spring(response: 0.28, dampingFraction: 0.62), value: hover)
+        .animation(.easeOut(duration: 0.11), value: hover)
     }
 }
 
@@ -262,38 +227,34 @@ struct IconButton: View {
 
 struct ToggleSwitch: View {
     @Binding var isOn: Bool
-    var tint: Color = Color(hex: 0x30D158)
+    var tint: Color = Color(hex: 0xD8B66C)
     var label: String = "Toggle"
 
-    @Environment(\.easyTheme) private var theme
     @State private var hover = false
 
     var body: some View {
         Button {
-            withAnimation(.spring(response: 0.32, dampingFraction: 0.62)) { isOn.toggle() }
+            withAnimation(.easeOut(duration: 0.16)) { isOn.toggle() }
         } label: {
             ZStack(alignment: isOn ? .trailing : .leading) {
                 Capsule()
                     .fill(isOn
-                          ? AnyShapeStyle(LinearGradient(colors: [tint, tint.opacity(0.72)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                          : AnyShapeStyle(Color.white.opacity(hover ? 0.2 : 0.14)))
-                    .overlay(Capsule().strokeBorder(Color.white.opacity(isOn ? 0.35 : hover ? 0.26 : 0.18), lineWidth: 1))
-                    .shadow(color: isOn ? tint.opacity(hover ? 0.6 : 0.45) : (hover ? theme.glow.opacity(0.2) : .clear), radius: hover ? 10 : 8, x: 0, y: 2)
+                          ? AnyShapeStyle(LinearGradient(colors: [tint, tint.opacity(0.80)], startPoint: .top, endPoint: .bottom))
+                          : AnyShapeStyle(Color.white.opacity(hover ? 0.18 : 0.12)))
+                    .overlay(Capsule().strokeBorder(Color.white.opacity(isOn ? 0.22 : 0.10), lineWidth: 0.8))
                 Circle()
                     .fill(.white)
-                    .shadow(color: .black.opacity(0.28), radius: 3, x: 0, y: 1)
-                    .frame(width: 22, height: 22)
-                    .padding(3)
-                    .scaleEffect(hover ? 1.08 : 1)
+                    .shadow(color: .black.opacity(0.24), radius: 2, x: 0, y: 1)
+                    .frame(width: 21, height: 21)
+                    .padding(2.5)
             }
-            .frame(width: 48, height: 28)
-            .scaleEffect(hover ? 1.03 : 1)
-            .animation(.spring(response: 0.32, dampingFraction: 0.62), value: isOn)
-            .animation(.spring(response: 0.26, dampingFraction: 0.6), value: hover)
+            .frame(width: 46, height: 26)
+            .animation(.easeOut(duration: 0.16), value: isOn)
             .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressBounceStyle())
         .onHover { hover = $0 }
+        .animation(.easeOut(duration: 0.11), value: hover)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityValue(isOn ? "On" : "Off")
@@ -318,77 +279,100 @@ struct GlassSegmented<Value: Hashable>: View {
     @Environment(\.easyTheme) private var theme
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 1) {
             ForEach(options) { option in
                 let selected = selection == option.value
                 Button {
-                    withAnimation(.spring(response: 0.32, dampingFraction: 0.72)) { selection = option.value }
+                    withAnimation(.easeOut(duration: 0.12)) { selection = option.value }
                 } label: {
                     Text(option.label)
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
-                        .foregroundStyle(selected ? .white : Color.white.opacity(0.55))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
+                        .font(.system(size: 12, weight: selected ? .semibold : .medium))
+                        .foregroundStyle(selected ? Color.white.opacity(0.95) : Color.white.opacity(0.52))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
                         .background {
                             if selected {
-                                Capsule()
-                                    .fill(LinearGradient(
-                                        colors: [theme.accent.opacity(0.5), theme.accent2.opacity(0.32)],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    ))
-                                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.32), lineWidth: 0.8))
-                                    .shadow(color: theme.glow.opacity(0.35), radius: 8, x: 0, y: 3)
+                                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                    .fill(Color.white.opacity(0.13))
+                                    .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                        .strokeBorder(theme.accent.opacity(0.35), lineWidth: 0.8))
                                     .matchedGeometryEffect(id: "segment", in: namespace)
                             }
                         }
-                        .contentShape(Capsule())
+                        .contentShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                 }
                 .buttonStyle(PressBounceStyle())
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
-        .padding(3)
-        .background(Capsule().fill(Color.white.opacity(0.06)))
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.11), lineWidth: 1))
+        .padding(2)
+        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.black.opacity(0.24)))
+        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Color.white.opacity(0.10), lineWidth: 0.8))
     }
 }
 
 // MARK: - Brand
 
+/// Black and gold monogram.
 struct BrandMark: View {
-    var size: CGFloat = 30
+    var size: CGFloat = 28
 
     @Environment(\.easyTheme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var breathe = false
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: size * 0.32, style: .continuous)
+            RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
                 .fill(LinearGradient(
-                    colors: [theme.accent, theme.accent2, theme.orbs[3]],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
+                    colors: [Color(hex: 0x1B1B1E), Color(hex: 0x08080A)],
+                    startPoint: .top,
+                    endPoint: .bottom
                 ))
-            RoundedRectangle(cornerRadius: size * 0.32, style: .continuous)
+            RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
+                .fill(LinearGradient(
+                    colors: [Color.white.opacity(0.10), .clear],
+                    startPoint: .top,
+                    endPoint: .center
+                ))
+            RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
                 .strokeBorder(LinearGradient(
-                    colors: [Color.white.opacity(0.65), Color.white.opacity(0.05)],
+                    colors: [theme.accent2, theme.accent.opacity(0.55), theme.glow.opacity(0.3)],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
-                ), lineWidth: 1)
-            RoundedRectangle(cornerRadius: size * 0.32, style: .continuous)
-                .fill(LinearGradient(colors: [Color.white.opacity(0.28), .clear], startPoint: .top, endPoint: .center))
-            Image(systemName: "arrow.down")
-                .font(.system(size: size * 0.46, weight: .heavy, design: .rounded))
-                .foregroundStyle(.white)
-                .shadow(color: .black.opacity(0.25), radius: 2, x: 0, y: 1)
+                ), lineWidth: max(1, size * 0.035))
+            Text("e!")
+                .font(.system(size: size * 0.44, weight: .bold, design: .serif))
+                .foregroundStyle(LinearGradient(
+                    colors: [Color(hex: 0xF6E7BF), Color(hex: 0xC9A45C)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                ))
+                .offset(y: -size * 0.01)
         }
         .frame(width: size, height: size)
-        .shadow(color: theme.glow.opacity(breathe ? 0.65 : 0.4), radius: breathe ? 16 : 10, x: 0, y: 5)
-        .scaleEffect(breathe ? 1.03 : 1)
-        .animation(reduceMotion ? nil : .easeInOut(duration: 2.4).repeatForever(autoreverses: true), value: breathe)
-        .onAppear { breathe = true }
+        .shadow(color: .black.opacity(0.35), radius: 4, x: 0, y: 2)
+    }
+}
+
+/// Sleek template glyph for the macOS menu bar: a small gold-free serif "e!".
+enum MenuBarGlyph {
+    static func image() -> NSImage {
+        let image = NSImage(size: NSSize(width: 19, height: 18), flipped: false) { rect in
+            let base = NSFont.systemFont(ofSize: 15, weight: .semibold).fontDescriptor
+            let descriptor = base.withDesign(.serif) ?? base
+            let font = NSFont(descriptor: descriptor, size: 15) ?? NSFont.systemFont(ofSize: 15, weight: .semibold)
+            let text = NSAttributedString(string: "e!", attributes: [
+                .font: font,
+                .foregroundColor: NSColor.black
+            ])
+            let bounds = text.size()
+            text.draw(at: NSPoint(
+                x: (rect.width - bounds.width) / 2,
+                y: (rect.height - bounds.height) / 2 + 0.5
+            ))
+            return true
+        }
+        image.isTemplate = true
+        return image
     }
 }
 
@@ -399,18 +383,24 @@ struct NoticeToast: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: "sparkle")
+            Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(theme.accent)
             Text(text)
-                .font(.system(size: 12.5, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.96))
+                .font(.system(size: 12.5, weight: .medium))
+                .foregroundStyle(Color.white.opacity(0.94))
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(Capsule().fill(.ultraThinMaterial))
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.24), lineWidth: 1))
-        .shadow(color: .black.opacity(0.38), radius: 20, x: 0, y: 10)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 9)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color(hex: 0x101012, opacity: 0.94))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8)
+        )
+        .shadow(color: .black.opacity(0.35), radius: 14, x: 0, y: 6)
     }
 }
 

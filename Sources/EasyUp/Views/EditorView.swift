@@ -238,7 +238,7 @@ struct EditorView: View {
                     VStack(spacing: 8) {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .font(.system(size: 26))
-                            .foregroundStyle(Color(hex: 0xFFC857))
+                            .foregroundStyle(Color(hex: 0xD8B66C))
                         Text(error)
                             .font(.system(size: 13.5, weight: .medium))
                             .foregroundStyle(.white.opacity(0.85))
@@ -289,14 +289,14 @@ struct EditorView: View {
     private var header: some View {
         HStack(spacing: 10) {
             Image(systemName: "scissors")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(Color(hex: 0x7DB9FF))
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(Luxury.gold)
                 .frame(width: 30, height: 30)
-                .background(Circle().fill(Color(hex: 0x4D9BFF, opacity: 0.18)))
-                .overlay(Circle().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Luxury.gold.opacity(0.14)))
+                .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Color.white.opacity(0.10), lineWidth: 0.8))
             VStack(alignment: .leading, spacing: 1) {
                 Text("Edit video")
-                    .font(.system(size: 15, weight: .bold, design: .rounded))
+                    .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(.white.opacity(0.96))
                 Text(title)
                     .font(.system(size: 11.5, weight: .medium))
@@ -315,12 +315,12 @@ struct EditorView: View {
                         Text(audio.uppercased())
                     }
                 }
-                .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                .font(.system(size: 10.5, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.55))
-                .padding(.horizontal, 9)
-                .padding(.vertical, 5)
-                .background(Capsule().fill(Color.white.opacity(0.06)))
-                .overlay(Capsule().strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Color.white.opacity(0.06)))
+                .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Color.white.opacity(0.10), lineWidth: 0.8))
             }
             IconButton(systemName: "xmark", help: "Close editor", size: 28) {
                 if model.exporting { model.cancelExport() }
@@ -343,13 +343,13 @@ struct EditorView: View {
                     } label: {
                         Image(systemName: controller.isPlaying ? "pause.fill" : "play.fill")
                             .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Luxury.ink)
                             .frame(width: 34, height: 34)
                             .background(Circle().fill(LinearGradient(
-                                colors: [Color(hex: 0x4D9BFF), Color(hex: 0x6A5CFF)],
+                                colors: [Luxury.gold, Luxury.goldBright],
                                 startPoint: .topLeading, endPoint: .bottomTrailing
                             )))
-                            .overlay(Circle().strokeBorder(Color.white.opacity(0.3), lineWidth: 1))
+                            .overlay(Circle().strokeBorder(Color.white.opacity(0.24), lineWidth: 0.8))
                     }
                     .buttonStyle(.plain)
                     .disabled(model.info == nil)
@@ -357,7 +357,7 @@ struct EditorView: View {
                     .accessibilityLabel(controller.isPlaying ? "Pause" : "Play")
 
                     Text("\(formatClock(controller.currentTime)) / \(formatClock(model.edits.trimEnd ?? duration))")
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .font(.system(size: 12, weight: .semibold))
                         .monospacedDigit()
                         .foregroundStyle(.white.opacity(0.85))
 
@@ -365,7 +365,7 @@ struct EditorView: View {
                         Text("PREVIEW")
                             .font(.system(size: 9, weight: .bold))
                             .tracking(0.8)
-                            .foregroundStyle(Color(hex: 0x7CE3B0))
+                            .foregroundStyle(Color(hex: 0xE7C98A))
                     }
 
                     Spacer()
@@ -406,7 +406,7 @@ struct EditorView: View {
                 }
             }
             .padding(14)
-            .glassCard(cornerRadius: 18)
+            .glassCard(cornerRadius: 12)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -484,7 +484,7 @@ struct EditorView: View {
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(.white.opacity(0.85))
                     Spacer()
-                    ToggleSwitch(isOn: $model.edits.watermark.enabled, tint: Color(hex: 0xFFC857), label: "Remove watermark")
+                    ToggleSwitch(isOn: $model.edits.watermark.enabled, tint: Color(hex: 0xD8B66C), label: "Remove watermark")
                 }
                 if model.edits.watermark.enabled {
                     EditorSegmented(
@@ -512,12 +512,12 @@ struct EditorView: View {
                         .foregroundStyle(.white.opacity(0.6))
                     Spacer()
                     Text(gainLabel)
-                        .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                        .font(.system(size: 11.5, weight: .semibold))
                         .monospacedDigit()
                         .foregroundStyle(.white.opacity(0.9))
                 }
                 Slider(value: $model.edits.audioGainDB, in: -20...20, step: 1)
-                    .tint(Color(hex: 0x7DB9FF))
+                    .tint(Color(hex: 0xD8B66C))
                     .disabled(model.edits.normalizeAudio)
                     .opacity(model.edits.normalizeAudio ? 0.4 : 1)
                 HStack {
@@ -525,7 +525,7 @@ struct EditorView: View {
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(.white.opacity(0.85))
                     Spacer()
-                    ToggleSwitch(isOn: $model.edits.normalizeAudio, tint: Color(hex: 0x2FD98A), label: "Normalize loudness")
+                    ToggleSwitch(isOn: $model.edits.normalizeAudio, tint: Color(hex: 0xD8B66C), label: "Normalize loudness")
                 }
                 Text("Normalize sets a steady loudness (-14 LUFS) and limits peaks. It works best on speech and vlogs.")
                     .font(.system(size: 10.5, weight: .medium))
@@ -534,7 +534,7 @@ struct EditorView: View {
                 if model.info?.hasAudio == false {
                     Text("This video has no audio track.")
                         .font(.system(size: 10.5, weight: .semibold))
-                        .foregroundStyle(Color(hex: 0xFFC857))
+                        .foregroundStyle(Color(hex: 0xD8B66C))
                 }
             }
         }
@@ -554,7 +554,7 @@ struct EditorView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 6)
-                    ToggleSwitch(isOn: $model.edits.hdrToSDR, tint: Color(hex: 0xFFC857), label: "Convert HDR to SDR")
+                    ToggleSwitch(isOn: $model.edits.hdrToSDR, tint: Color(hex: 0xD8B66C), label: "Convert HDR to SDR")
                 }
             }
         }
@@ -570,11 +570,11 @@ struct EditorView: View {
                             .foregroundStyle(.white.opacity(0.9))
                         Spacer()
                         Text("\(Int((model.exportProgress * 100).rounded()))%")
-                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            .font(.system(size: 12, weight: .semibold))
                             .monospacedDigit()
                             .foregroundStyle(.white.opacity(0.8))
                     }
-                    ProgressBar(progress: model.exportProgress, indefinite: false, colors: [Color(hex: 0x56C8FF), Color(hex: 0x5B7CFF)])
+                    ProgressBar(progress: model.exportProgress, indefinite: false, colors: [Color(hex: 0xD8B66C), Color(hex: 0xF0DCA8)])
                     Button("Cancel export") { model.cancelExport() }
                         .buttonStyle(SecondaryButtonStyle())
                 } else {
@@ -582,7 +582,7 @@ struct EditorView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             HStack(spacing: 6) {
                                 Image(systemName: "checkmark.circle.fill")
-                                    .foregroundStyle(Color(hex: 0x4CE39A))
+                                    .foregroundStyle(Color(hex: 0x73C993))
                                 Text("Saved \(exported.lastPathComponent)")
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundStyle(.white.opacity(0.92))
@@ -602,7 +602,7 @@ struct EditorView: View {
                     if let error = model.exportError {
                         Text(error)
                             .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(Color(hex: 0xFF9AAC))
+                            .foregroundStyle(Color(hex: 0xE7919C))
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     HStack(spacing: 8) {
@@ -669,13 +669,13 @@ struct VideoPreview: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(Color.black)
             PlayerSurface(player: controller.player)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             if let info = model.info {
                 EditOverlay(info: info, edits: model.edits)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .allowsHitTesting(false)
                 if !controller.isPlaying {
                     Image(systemName: "play.circle.fill")
@@ -694,8 +694,8 @@ struct VideoPreview: View {
             }
         }
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.8)
         )
         .contentShape(Rectangle())
         .onTapGesture {
@@ -767,9 +767,9 @@ struct EditOverlay: View {
                         var cut = Path(cropRect)
                         cut.addRect(targetRect)
                         context.fill(cut, with: .color(.black.opacity(0.42)), style: FillStyle(eoFill: true))
-                        context.stroke(Path(targetRect), with: .color(Color(hex: 0x7DB9FF)), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
+                        context.stroke(Path(targetRect), with: .color(Color(hex: 0xD8B66C)), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
                     } else {
-                        context.stroke(Path(targetRect), with: .color(Color(hex: 0x7DB9FF)), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
+                        context.stroke(Path(targetRect), with: .color(Color(hex: 0xD8B66C)), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
                         if edits.fit == .blackPad {
                             context.fill(Path(targetRect), with: .color(.black.opacity(0.45)))
                         }
@@ -784,8 +784,8 @@ struct EditOverlay: View {
                         height: CGFloat(Double(wm.height) / srcH) * vr.height
                     )
                     let path = Path(roundedRect: rect, cornerRadius: 3)
-                    context.fill(path, with: .color(Color(hex: 0xFFC857, opacity: 0.22)))
-                    context.stroke(path, with: .color(Color(hex: 0xFFC857)), style: StrokeStyle(lineWidth: 1.4, dash: [4, 3]))
+                    context.fill(path, with: .color(Color(hex: 0xD8B66C, opacity: 0.22)))
+                    context.stroke(path, with: .color(Color(hex: 0xD8B66C)), style: StrokeStyle(lineWidth: 1.4, dash: [4, 3]))
                     context.draw(
                         Text("Watermark").font(.system(size: 8.5, weight: .bold)).foregroundColor(.white),
                         at: CGPoint(x: rect.midX, y: rect.midY)
@@ -832,7 +832,7 @@ struct TrimTimeline: View {
                 ZStack(alignment: .topLeading) {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .fill(LinearGradient(
-                            colors: [Color(hex: 0x223154), Color(hex: 0x3A2A5C), Color(hex: 0x1E3B4C)],
+                            colors: [Color(hex: 0x18181B), Color(hex: 0x24221F), Color(hex: 0x141416)],
                             startPoint: .leading, endPoint: .trailing
                         ))
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
@@ -842,11 +842,11 @@ struct TrimTimeline: View {
                     Rectangle().fill(Color.black.opacity(0.55)).frame(width: max(0, w - e), height: h).offset(x: e)
 
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .strokeBorder(Color(hex: 0x7DB9FF), lineWidth: 1.6)
+                        .strokeBorder(Color(hex: 0xD8B66C), lineWidth: 1.6)
                         .frame(width: max(1, e - s), height: h)
                         .offset(x: s)
                     Rectangle()
-                        .fill(Color(hex: 0x7DB9FF, opacity: 0.12))
+                        .fill(Color(hex: 0xD8B66C, opacity: 0.12))
                         .frame(width: max(0, e - s), height: h)
                         .offset(x: s)
 
@@ -898,11 +898,11 @@ struct TrimTimeline: View {
                 Text("Start \(formatClock(start))")
                 Spacer()
                 Text("Length \(formatClock(max(0, end - start)))")
-                    .foregroundStyle(Color(hex: 0x9CC8FF))
+                    .foregroundStyle(Color(hex: 0xF1DFB2))
                 Spacer()
                 Text("End \(formatClock(end))")
             }
-            .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+            .font(.system(size: 10.5, weight: .semibold))
             .monospacedDigit()
             .foregroundStyle(.white.opacity(0.6))
         }
@@ -919,7 +919,7 @@ struct TrimTimeline: View {
             .frame(width: 10, height: height + 6)
             .overlay(
                 RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .strokeBorder(Color(hex: 0x4D9BFF), lineWidth: 1.5)
+                    .strokeBorder(Color(hex: 0xC9A45C), lineWidth: 1.5)
             )
             .shadow(color: .black.opacity(0.4), radius: 4, x: 0, y: 2)
             .offset(y: -3)
@@ -938,17 +938,17 @@ struct EditorCard<Content: View>: View {
             HStack(spacing: 6) {
                 Image(systemName: icon)
                     .font(.system(size: 10.5, weight: .bold))
-                    .foregroundStyle(Color(hex: 0x7DB9FF))
+                    .foregroundStyle(Color(hex: 0xD8B66C))
                 Text(title.uppercased())
-                    .font(.system(size: 10, weight: .bold))
-                    .tracking(1.0)
-                    .foregroundStyle(.white.opacity(0.55))
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .tracking(0.9)
+                    .foregroundStyle(.white.opacity(0.48))
             }
             content()
         }
-        .padding(13)
+        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard(cornerRadius: 16)
+        .glassCard(cornerRadius: 12)
     }
 }
 
@@ -964,29 +964,30 @@ struct EditorSegmented<Value: Hashable>: View {
                     selection = option.value
                 } label: {
                     Text(option.label)
-                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .font(.system(size: 11, weight: .semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
-                        .foregroundStyle(selected ? .white : Color.white.opacity(0.55))
+                        .foregroundStyle(selected ? Color.white.opacity(0.95) : Color.white.opacity(0.55))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 5)
                         .frame(maxWidth: .infinity)
                         .background {
                             if selected {
-                                Capsule()
-                                    .fill(Color.white.opacity(0.18))
-                                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.22), lineWidth: 0.8))
+                                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                    .fill(Luxury.gold.opacity(0.18))
+                                    .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Luxury.gold.opacity(0.40), lineWidth: 0.8))
                             }
                         }
-                        .contentShape(Capsule())
+                        .contentShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
         .padding(3)
-        .background(Capsule().fill(Color.white.opacity(0.06)))
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.white.opacity(0.05)))
+        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Color.white.opacity(0.09), lineWidth: 0.8))
+        .animation(.easeOut(duration: 0.10), value: selection)
     }
 }
 
@@ -1003,9 +1004,9 @@ struct EditSliderRow: View {
                 .foregroundStyle(.white.opacity(0.62))
                 .frame(width: 46, alignment: .leading)
             Slider(value: $value, in: range)
-                .tint(Color(hex: 0x7DB9FF))
+                .tint(Color(hex: 0xD8B66C))
             Text(valueLabel)
-                .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                .font(.system(size: 10.5, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(.white.opacity(0.82))
                 .frame(width: 38, alignment: .trailing)

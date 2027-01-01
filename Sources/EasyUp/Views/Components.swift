@@ -2,32 +2,25 @@ import SwiftUI
 
 struct SourceTile: View {
     let info: SourceInfo
-    var size: CGFloat = 44
+    var size: CGFloat = 42
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: size * 0.30, style: .continuous)
+            RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
                 .fill(LinearGradient(colors: [info.color, info.color2], startPoint: .topLeading, endPoint: .bottomTrailing))
-            RoundedRectangle(cornerRadius: size * 0.30, style: .continuous)
+            RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
                 .fill(LinearGradient(
-                    colors: [Color.white.opacity(0.32), .clear],
+                    colors: [Color.white.opacity(0.18), .clear],
                     startPoint: .top,
                     endPoint: .center
                 ))
-                .blendMode(.plusLighter)
-            RoundedRectangle(cornerRadius: size * 0.30, style: .continuous)
-                .strokeBorder(LinearGradient(
-                    colors: [Color.white.opacity(0.55), Color.white.opacity(0.05)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ), lineWidth: 1)
+            RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8)
             Image(systemName: info.symbol)
-                .font(.system(size: size * 0.40, weight: .bold))
+                .font(.system(size: size * 0.38, weight: .semibold))
                 .foregroundStyle(.white)
-                .shadow(color: .black.opacity(0.25), radius: 2, x: 0, y: 1)
         }
         .frame(width: size, height: size)
-        .shadow(color: info.color.opacity(0.4), radius: 9, x: 0, y: 4)
     }
 }
 
@@ -36,14 +29,14 @@ struct StatusPill: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: symbol).font(.system(size: 8.5, weight: .bold))
-            Text(label).font(.system(size: 10.5, weight: .bold, design: .rounded))
+            Image(systemName: symbol).font(.system(size: 8, weight: .semibold))
+            Text(label).font(.system(size: 10.5, weight: .medium))
         }
         .foregroundStyle(color)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .background(Capsule().fill(color.opacity(0.14)))
-        .overlay(Capsule().strokeBorder(color.opacity(0.28), lineWidth: 1))
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2.5)
+        .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(color.opacity(0.12)))
+        .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(color.opacity(0.22), lineWidth: 0.8))
         .fixedSize()
     }
 
@@ -75,13 +68,13 @@ struct StatusPill: View {
 
     private var color: Color {
         switch status {
-        case .queued, .preparing: return Color(hex: 0xC9D4EA)
-        case .downloading: return Color(hex: 0x7CC4FF)
-        case .processing: return Color(hex: 0xC9A8FF)
-        case .optimizing: return Color(hex: 0xFFC857)
-        case .completed: return Color(hex: 0x4CE39A)
-        case .failed: return Color(hex: 0xFF8CA0)
-        case .cancelled: return Color(hex: 0x9AA6BD)
+        case .queued, .preparing: return Color(hex: 0xD5D5D8)
+        case .downloading: return Color(hex: 0xE7C98A)
+        case .processing: return Color(hex: 0xD8B66C)
+        case .optimizing: return Color(hex: 0xF2E3BB)
+        case .completed: return Color(hex: 0x73C993)
+        case .failed: return Color(hex: 0xE0737E)
+        case .cancelled: return Color(hex: 0x9A9CA3)
         }
     }
 }
@@ -100,30 +93,22 @@ struct ProgressBar: View {
                 if indefinite {
                     Capsule()
                         .fill(LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing))
-                        .frame(width: geo.size.width * 0.34)
-                        .offset(x: sweep ? geo.size.width * 0.66 : -geo.size.width * 0.34)
+                        .frame(width: geo.size.width * 0.32)
+                        .offset(x: sweep ? geo.size.width * 0.68 : -geo.size.width * 0.32)
                         .onAppear {
-                            withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: false)) {
+                            withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: false)) {
                                 sweep = true
                             }
                         }
                 } else {
                     Capsule()
                         .fill(LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing))
-                        .overlay(
-                            Capsule().fill(LinearGradient(
-                                colors: [Color.white.opacity(0.4), .clear],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            ))
-                        )
-                        .frame(width: max(8, geo.size.width * CGFloat(min(max(progress, 0), 1))))
-                        .shadow(color: (colors.last ?? .clear).opacity(0.65), radius: 7, x: 0, y: 0)
+                        .frame(width: max(6, geo.size.width * CGFloat(min(max(progress, 0), 1))))
                 }
             }
             .clipShape(Capsule())
         }
-        .frame(height: 6)
-        .animation(.easeInOut(duration: 0.25), value: progress)
+        .frame(height: 4)
+        .animation(.easeOut(duration: 0.18), value: progress)
     }
 }

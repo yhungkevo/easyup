@@ -1,19 +1,18 @@
-A new glass design, an adjustable see-through window, and an Editor that takes any video file.
+Snappier screens, a black and gold corporate look, and clean Apple-style spacing and controls everywhere.
 
-# easyup! 2.1.0
+# easyup! 2.2.0
 
 ## What changed
 
-- New glass design: a floating glass side rail, a new header, layered glass cards, and springy, reactive buttons, toggles, tabs and cards.
-- Translucent window: the window blurs your desktop behind the glass. In Settings → Appearance, set the window background from 30% to 100%, pick the Clear, Glass or Solid preset, and choose a color mood: Aurora, Ember or Graphite. A live preview shows the result.
-- New Editor hub: click Editor in the side rail, drop in any video file, or choose one. easyup! reads it, auto-remuxes it to a compatible MP4 when Auto-fix videos is on, and opens the editor when it is ready. No download is needed first.
-- Drop anywhere: drop video files anywhere in the window to open them in the Editor. Drop a link anywhere to send it to Downloads.
-- Menu bar: easyup! now has a menu bar icon with quick actions. Open the app, download the link on the clipboard, edit a video, show the downloads folder, or check for updates.
-- New Navigate menu and shortcuts: ⌘1 Downloads, ⌘2 Editor, ⌘3 Settings, and ⌘O Edit a Video.
-- New buttons and controls react to hover and press with a soft glow and spring motion. Motion is reduced when macOS Reduce Motion is on.
+- Faster screens: tab changes are now instant. Removed the drifting background, moving lights, extra blur layers, tab crossfades and springy overshoot. Buttons, rows, toggles and sliders use short, native-feeling feedback under 0.2 seconds.
+- New corporate theme: black, gold and warm white replace the rainbow backgrounds. Pick a mood in Settings → Appearance: Onyx (default), Champagne or Platinum. Gold primary buttons, fine hairline borders and a serif easyup! monogram.
+- Clearer see-through window: the window now uses a lighter desktop blur so your desktop shows through the glass. The default is 78%. Move the slider from 35% to 100%, or use the Clear, Glass and Solid presets. Text stays readable on dark cards.
+- Apple-style layout: a full-height left sidebar with compact navigation rows, one consistent spacing grid across all screens, 8 to 14 point corner radii, flat grouped cards and native system fonts. Removed the Android-style bubble cards, capsule tags, floating side rail and oversized corners.
+- New icons: the app icon is now a black rounded square with a gold serif "e!". The menu bar shows a clean template "e!" glyph.
+- Editor: the video editor uses the same black, gold and white design, with rounded segments and controls.
 
 ## Checks
 
-- `bash scripts/test.sh` passes, with new checks for the appearance settings and video file detection.
+- `bash scripts/test.sh` passes, including checks for the Onyx default, 78% window opacity, Champagne persistence and the 35% minimum.
 - `bash scripts/build_app.sh` builds the app, ZIP and DMG.
-- Checked by hand: the new screens render, the see-through slider and color moods change the window live, and a dropped MKV was remuxed to MP4 and opened in the editor.
+- Checked by hand: Downloads, Editor hub, Settings and the editor sheet render with the new design; a 1280×720 sample video opened in the editor from the Editor hub.

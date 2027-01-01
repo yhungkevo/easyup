@@ -115,25 +115,25 @@ struct CheckRunner {
         defer { defaults.removePersistentDomain(forName: suite) }
 
         let settings = AppSettings(store: defaults)
-        check(settings.backdropTheme == .aurora, "Default color mood is Aurora")
-        check(abs(settings.windowOpacity - 0.82) < 0.001, "Default window opacity is 82%")
+        check(settings.backdropTheme == .onyx, "Default color mood is Onyx")
+        check(abs(settings.windowOpacity - 0.78) < 0.001, "Default window opacity is 78%")
 
-        settings.backdropTheme = .ember
+        settings.backdropTheme = .champagne
         settings.windowOpacity = 0.5
         let reloaded = AppSettings(store: defaults)
-        check(reloaded.backdropTheme == .ember, "Color mood is saved")
+        check(reloaded.backdropTheme == .champagne, "Color mood is saved")
         check(abs(reloaded.windowOpacity - 0.5) < 0.001, "Window opacity is saved")
 
         reloaded.windowOpacity = 0.05
-        check(abs(reloaded.windowOpacity - 0.3) < 0.001, "Window opacity is clamped to the minimum")
+        check(abs(reloaded.windowOpacity - 0.35) < 0.001, "Window opacity is clamped to the minimum")
         reloaded.windowOpacity = 5
         check(abs(reloaded.windowOpacity - 1.0) < 0.001, "Window opacity is clamped to the maximum")
 
-        reloaded.backdropTheme = .aurora
-        reloaded.windowOpacity = 0.82
+        reloaded.backdropTheme = .onyx
+        reloaded.windowOpacity = 0.78
         reloaded.resetToDefaults()
-        check(reloaded.backdropTheme == .aurora, "Reset keeps Aurora")
-        check(abs(reloaded.windowOpacity - 0.82) < 0.001, "Reset restores window opacity")
+        check(reloaded.backdropTheme == .onyx, "Reset keeps Onyx")
+        check(abs(reloaded.windowOpacity - 0.78) < 0.001, "Reset restores window opacity")
     }
 
     @MainActor

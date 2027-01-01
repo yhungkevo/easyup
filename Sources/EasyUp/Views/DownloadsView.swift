@@ -14,7 +14,7 @@ struct DownloadsView: View {
                     EmptyStateView()
                 } else {
                     QueueHeader()
-                    LazyVStack(spacing: 10) {
+                    LazyVStack(spacing: 8) {
                         ForEach(items) { item in
                             DownloadRow(item: item) {
                                 if let path = item.filePath {
@@ -24,22 +24,18 @@ struct DownloadsView: View {
                                     )
                                 }
                             }
-                            .transition(.asymmetric(
-                                insertion: .move(edge: .top).combined(with: .opacity),
-                                removal: .opacity.combined(with: .scale(scale: 0.97))
-                            ))
                         }
                     }
                 }
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, 28)
             .padding(.top, 4)
-            .padding(.bottom, 28)
+            .padding(.bottom, 32)
             .frame(maxWidth: 1040)
             .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
-        .animation(.spring(response: 0.4, dampingFraction: 0.85), value: downloads.items.map(\.id))
+        .animation(.easeOut(duration: 0.15), value: downloads.items.map(\.id))
     }
 }
 
@@ -53,18 +49,20 @@ struct CaptureCard: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 Image(systemName: "link")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(theme.accent)
-                    .frame(width: 34, height: 34)
-                    .background(Circle().fill(theme.accent.opacity(0.18)))
-                    .overlay(Circle().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+                    .frame(width: 30, height: 30)
+                    .background(
+                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                            .fill(theme.accent.opacity(0.14))
+                    )
 
                 TextField("Paste a video link…", text: $model.inputText)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(.white)
+                    .font(.system(size: 14, weight: .regular))
+                    .foregroundStyle(Color.white.opacity(0.94))
                     .focused($fieldFocused)
                     .onSubmit { model.submitInput() }
 
@@ -91,49 +89,46 @@ struct CaptureCard: View {
                 .disabled(!model.hasValidInput)
                 .opacity(model.hasValidInput ? 1 : 0.45)
             }
-            .padding(8)
-            .padding(.leading, 4)
+            .padding(7)
+            .padding(.leading, 3)
             .background {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(Color.black.opacity(0.24))
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(Color.black.opacity(0.26))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .strokeBorder(
-                                fieldFocused ? theme.accent.opacity(0.75) : Color.white.opacity(0.11),
-                                lineWidth: fieldFocused ? 1.5 : 1
+                                fieldFocused ? theme.accent.opacity(0.65) : Color.white.opacity(0.10),
+                                lineWidth: fieldFocused ? 1.2 : 0.8
                             )
                     )
-                    .shadow(color: fieldFocused ? theme.glow.opacity(0.32) : .clear, radius: 14, x: 0, y: 4)
             }
-            .animation(.spring(response: 0.3, dampingFraction: 0.7), value: fieldFocused)
+            .animation(.easeOut(duration: 0.12), value: fieldFocused)
 
             Rectangle()
-                .fill(Color.white.opacity(0.08))
+                .fill(Luxury.hairline)
                 .frame(height: 1)
 
             HStack(spacing: 14) {
-                HStack(spacing: 12) {
+                HStack(spacing: 10) {
                     ToggleSwitch(
                         isOn: $settings.autoDownloadFromClipboard,
-                        tint: Color(hex: 0x2FD98A),
+                        tint: Luxury.gold,
                         label: "Copy & Download"
                     )
                     Button {
-                        withAnimation(.spring(response: 0.3, dampingFraction: 0.65)) {
-                            settings.autoDownloadFromClipboard.toggle()
-                        }
+                        settings.autoDownloadFromClipboard.toggle()
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Copy & Download")
-                                .font(.system(size: 13.5, weight: .semibold))
-                                .foregroundStyle(.white.opacity(0.95))
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundStyle(Color.white.opacity(0.92))
                             Text(settings.autoDownloadFromClipboard
                                  ? "On — copied links start automatically"
                                  : "Off — copy a link to start it")
                                 .font(.system(size: 11.5))
                                 .foregroundStyle(settings.autoDownloadFromClipboard
-                                                 ? Color(hex: 0x7CE3B0)
-                                                 : Color.white.opacity(0.5))
+                                                 ? theme.accent.opacity(0.9)
+                                                 : Color.white.opacity(0.48))
                         }
                         .contentShape(Rectangle())
                     }
@@ -146,30 +141,36 @@ struct CaptureCard: View {
 
                 VStack(alignment: .trailing, spacing: 4) {
                     Text("SAVE TO")
-                        .font(.system(size: 9.5, weight: .bold))
-                        .tracking(1.1)
-                        .foregroundStyle(.white.opacity(0.38))
-                    HStack(spacing: 8) {
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .tracking(0.8)
+                        .foregroundStyle(Color.white.opacity(0.36))
+                    HStack(spacing: 6) {
                         Button {
                             model.chooseFolder()
                         } label: {
                             HStack(spacing: 6) {
-                                Image(systemName: "folder.fill")
-                                    .font(.system(size: 11.5))
-                                    .foregroundStyle(Color(hex: 0xFFD36A))
+                                Image(systemName: "folder")
+                                    .font(.system(size: 11.5, weight: .medium))
+                                    .foregroundStyle(Luxury.gold)
                                 Text(model.folderDisplay)
-                                    .font(.system(size: 12.5, weight: .medium))
+                                    .font(.system(size: 12, weight: .medium))
                                     .lineLimit(1)
                                     .truncationMode(.middle)
-                                    .foregroundStyle(.white.opacity(0.92))
+                                    .foregroundStyle(Color.white.opacity(0.90))
                                 Image(systemName: "chevron.up.chevron.down")
-                                    .font(.system(size: 9, weight: .semibold))
-                                    .foregroundStyle(.white.opacity(0.45))
+                                    .font(.system(size: 8.5, weight: .semibold))
+                                    .foregroundStyle(Color.white.opacity(0.40))
                             }
-                            .padding(.horizontal, 11)
-                            .padding(.vertical, 6)
-                            .background(Capsule().fill(Color.white.opacity(0.08)))
-                            .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(
+                                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                    .fill(Color.white.opacity(0.06))
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                    .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.8)
+                            )
                         }
                         .buttonStyle(PressBounceStyle())
                         .help("Choose download folder")
@@ -181,8 +182,8 @@ struct CaptureCard: View {
                 }
             }
         }
-        .padding(18)
-        .glassCard(cornerRadius: 28)
+        .padding(16)
+        .glassCard(cornerRadius: 14)
     }
 }
 
@@ -195,24 +196,27 @@ struct QueueHeader: View {
         let items = downloads.items
         HStack(spacing: 8) {
             Text("Queue")
-                .font(.system(size: 13, weight: .bold, design: .rounded))
-                .foregroundStyle(.white.opacity(0.75))
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundStyle(Color.white.opacity(0.72))
             Text("\(items.count)")
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(.white.opacity(0.6))
-                .padding(.horizontal, 7)
-                .padding(.vertical, 2)
-                .background(Capsule().fill(Color.white.opacity(0.08)))
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Color.white.opacity(0.55))
+                .padding(.horizontal, 6)
+                .padding(.vertical, 1.5)
+                .background(
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(Color.white.opacity(0.07))
+                )
             Spacer()
             if items.contains(where: { $0.status.isFinished }) {
                 Button("Clear finished") {
-                    withAnimation { downloads.clearFinished() }
+                    downloads.clearFinished()
                 }
                 .buttonStyle(SecondaryButtonStyle())
             }
         }
-        .padding(.horizontal, 4)
-        .padding(.top, 4)
+        .padding(.horizontal, 2)
+        .padding(.top, 2)
     }
 }
 
@@ -225,14 +229,14 @@ struct DownloadRow: View {
     @State private var hover = false
 
     var body: some View {
-        HStack(alignment: .center, spacing: 13) {
-            SourceTile(info: item.source, size: 44)
+        HStack(alignment: .center, spacing: 12) {
+            SourceTile(info: item.source, size: 42)
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(item.displayTitle)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.96))
+                        .font(.system(size: 13.5, weight: .medium))
+                        .foregroundStyle(Color.white.opacity(0.94))
                         .lineLimit(1)
                         .truncationMode(.middle)
                         .help(item.title.isEmpty ? item.url.absoluteString : item.title)
@@ -241,7 +245,7 @@ struct DownloadRow: View {
                 }
 
                 Text(detailText)
-                    .font(.system(size: 11.5, weight: .medium))
+                    .font(.system(size: 11.5, weight: .regular))
                     .foregroundStyle(detailColor)
                     .lineLimit(item.status.isFailed || item.note != nil ? 2 : 1)
                     .truncationMode(.middle)
@@ -260,17 +264,16 @@ struct DownloadRow: View {
             trailingActions
         }
         .padding(14)
-        .glassCard(cornerRadius: 20)
+        .glassCard(cornerRadius: 12)
         .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .strokeBorder(
-                    hover ? theme.accent.opacity(0.4) : Color.white.opacity(0),
-                    lineWidth: 1
+                    hover ? theme.accent.opacity(0.22) : Color.clear,
+                    lineWidth: 0.8
                 )
         )
-        .shadow(color: hover ? theme.glow.opacity(0.18) : .clear, radius: 16, x: 0, y: 8)
         .onHover { hover = $0 }
-        .animation(.spring(response: 0.3, dampingFraction: 0.72), value: hover)
+        .animation(.easeOut(duration: 0.10), value: hover)
     }
 
     @ViewBuilder
@@ -279,7 +282,7 @@ struct DownloadRow: View {
             switch item.status {
             case .queued, .preparing, .downloading, .processing, .optimizing:
                 IconButton(systemName: "xmark", help: "Cancel download", size: 28) {
-                    withAnimation { downloads.cancel(item.id) }
+                    downloads.cancel(item.id)
                 }
             case .completed:
                 if let path = item.filePath, FileManager.default.fileExists(atPath: path) {
@@ -295,14 +298,14 @@ struct DownloadRow: View {
                     }
                 }
                 IconButton(systemName: "trash", help: "Remove from list", size: 28) {
-                    withAnimation { downloads.remove(item.id) }
+                    downloads.remove(item.id)
                 }
             case .failed, .cancelled:
                 IconButton(systemName: "arrow.clockwise", help: "Try again", size: 28) {
-                    withAnimation { downloads.retry(item.id) }
+                    downloads.retry(item.id)
                 }
                 IconButton(systemName: "xmark", help: "Remove from list", size: 28) {
-                    withAnimation { downloads.remove(item.id) }
+                    downloads.remove(item.id)
                 }
             }
         }
@@ -345,18 +348,18 @@ struct DownloadRow: View {
     }
 
     private var detailColor: Color {
-        if item.status.isFailed { return Color(hex: 0xFF9AAC) }
-        if case .completed = item.status { return Color.white.opacity(0.5) }
-        return Color.white.opacity(0.55)
+        if item.status.isFailed { return Color(hex: 0xE7919C) }
+        if case .completed = item.status { return Color.white.opacity(0.46) }
+        return Color.white.opacity(0.50)
     }
 
     private var barColors: [Color] {
         let theme = self.theme
         switch item.status {
-        case .processing: return [Color(hex: 0xB18CFF), Color(hex: 0xF07CD0)]
-        case .optimizing: return [theme.warm, Color(hex: 0xFF9F5A)]
+        case .processing: return [theme.accent, theme.accent2]
+        case .optimizing: return [theme.warm, theme.accent]
         case .downloading: return [theme.accent, theme.accent2]
-        default: return [Color(hex: 0x7FA8FF), Color(hex: 0x8E7BFF)]
+        default: return [theme.accent.opacity(0.7), theme.accent]
         }
     }
 
@@ -379,71 +382,66 @@ struct EmptyStateView: View {
             ZStack {
                 Circle()
                     .fill(RadialGradient(
-                        colors: [theme.accent.opacity(0.4), .clear],
+                        colors: [theme.accent.opacity(0.16), .clear],
                         center: .center,
                         startRadius: 0,
-                        endRadius: 92
+                        endRadius: 78
                     ))
-                    .frame(width: 184, height: 184)
+                    .frame(width: 150, height: 150)
                 Circle()
-                    .fill(.ultraThinMaterial)
-                    .frame(width: 84, height: 84)
-                    .overlay(Circle().strokeBorder(
-                        LinearGradient(
-                            colors: [Color.white.opacity(0.48), Color.white.opacity(0.08)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ), lineWidth: 1
-                    ))
-                    .shadow(color: .black.opacity(0.3), radius: 18, x: 0, y: 10)
-                Image(systemName: "arrow.down.circle.fill")
-                    .font(.system(size: 36, weight: .semibold))
-                    .foregroundStyle(LinearGradient(
-                        colors: [theme.accent, theme.accent2],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    ))
+                    .fill(Color(hex: 0x101013, opacity: 0.85))
+                    .frame(width: 66, height: 66)
+                    .overlay(Circle().strokeBorder(theme.accent.opacity(0.35), lineWidth: 1))
+                Image(systemName: "arrow.down")
+                    .font(.system(size: 24, weight: .semibold))
+                    .foregroundStyle(theme.accent)
             }
 
-            VStack(spacing: 6) {
+            VStack(spacing: 5) {
                 Text("Copy a link. Keep the video.")
-                    .font(.system(size: 21, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.96))
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.94))
                 Text("Turn on Copy & Download, then copy a video link from YouTube, Instagram, TikTok or any site yt-dlp supports. Paste one above if you prefer.")
-                    .font(.system(size: 13))
-                    .foregroundStyle(.white.opacity(0.52))
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(Color.white.opacity(0.48))
                     .multilineTextAlignment(.center)
                     .lineSpacing(2)
-                    .frame(maxWidth: 460)
+                    .frame(maxWidth: 440)
             }
 
             HStack(spacing: 8) {
                 step(number: "1", icon: "doc.on.doc", title: "Copy a link", caption: "or drop it here")
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.25))
+                    .font(.system(size: 8.5, weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.22))
                 step(number: "2", icon: "wand.and.stars", title: "easyup! fixes it", caption: "MP4, ready everywhere")
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.25))
+                    .font(.system(size: 8.5, weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.22))
                 step(number: "3", icon: "scissors", title: "Shape it", caption: "trim, crop, export")
             }
-            .frame(maxWidth: 620)
+            .frame(maxWidth: 580)
 
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 ForEach(sites, id: \.self) { name in
                     Text(name)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.62))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Capsule().fill(Color.white.opacity(0.06)))
-                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
+                        .font(.system(size: 10.5, weight: .medium))
+                        .foregroundStyle(Color.white.opacity(0.56))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(
+                            RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                .fill(Color.white.opacity(0.05))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                .strokeBorder(Color.white.opacity(0.08), lineWidth: 0.8)
+                        )
                 }
             }
 
             Button {
-                withAnimation(.spring(response: 0.36, dampingFraction: 0.75)) { model.tab = .editor }
+                model.tab = .editor
             } label: {
                 Label("Open the Editor", systemImage: "scissors")
             }
@@ -451,35 +449,40 @@ struct EmptyStateView: View {
             .help("Drop in any video, even one that was not downloaded with easyup!")
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 30)
-        .padding(.horizontal, 20)
-        .glassCard(cornerRadius: 28)
-        .padding(.top, 4)
+        .padding(.vertical, 28)
+        .padding(.horizontal, 24)
+        .glassCard(cornerRadius: 14)
     }
 
     private func step(number: String, icon: String, title: String, caption: String) -> some View {
-        VStack(spacing: 5) {
+        VStack(spacing: 4) {
             HStack(spacing: 5) {
                 Text(number)
-                    .font(.system(size: 9.5, weight: .heavy, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.75))
-                    .frame(width: 16, height: 16)
-                    .background(Circle().fill(theme.accent.opacity(0.35)))
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .foregroundStyle(theme.accent.opacity(0.9))
+                    .frame(width: 15, height: 15)
+                    .background(Circle().fill(theme.accent.opacity(0.14)))
                 Image(systemName: icon)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 10.5, weight: .medium))
                     .foregroundStyle(theme.accent)
             }
             Text(title)
-                .font(.system(size: 11.5, weight: .bold, design: .rounded))
-                .foregroundStyle(.white.opacity(0.9))
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(Color.white.opacity(0.88))
             Text(caption)
                 .font(.system(size: 10))
-                .foregroundStyle(.white.opacity(0.42))
+                .foregroundStyle(Color.white.opacity(0.40))
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 11)
+        .padding(.vertical, 10)
         .padding(.horizontal, 6)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(0.055)))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.09), lineWidth: 1))
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color.white.opacity(0.04))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.07), lineWidth: 0.8)
+        )
     }
 }
