@@ -9,8 +9,15 @@ struct SourceTile: View {
             RoundedRectangle(cornerRadius: size * 0.30, style: .continuous)
                 .fill(LinearGradient(colors: [info.color, info.color2], startPoint: .topLeading, endPoint: .bottomTrailing))
             RoundedRectangle(cornerRadius: size * 0.30, style: .continuous)
+                .fill(LinearGradient(
+                    colors: [Color.white.opacity(0.32), .clear],
+                    startPoint: .top,
+                    endPoint: .center
+                ))
+                .blendMode(.plusLighter)
+            RoundedRectangle(cornerRadius: size * 0.30, style: .continuous)
                 .strokeBorder(LinearGradient(
-                    colors: [Color.white.opacity(0.5), Color.white.opacity(0.04)],
+                    colors: [Color.white.opacity(0.55), Color.white.opacity(0.05)],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 ), lineWidth: 1)
@@ -20,7 +27,7 @@ struct SourceTile: View {
                 .shadow(color: .black.opacity(0.25), radius: 2, x: 0, y: 1)
         }
         .frame(width: size, height: size)
-        .shadow(color: info.color.opacity(0.35), radius: 8, x: 0, y: 4)
+        .shadow(color: info.color.opacity(0.4), radius: 9, x: 0, y: 4)
     }
 }
 
@@ -103,8 +110,15 @@ struct ProgressBar: View {
                 } else {
                     Capsule()
                         .fill(LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing))
+                        .overlay(
+                            Capsule().fill(LinearGradient(
+                                colors: [Color.white.opacity(0.4), .clear],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ))
+                        )
                         .frame(width: max(8, geo.size.width * CGFloat(min(max(progress, 0), 1))))
-                        .shadow(color: (colors.last ?? .clear).opacity(0.6), radius: 6, x: 0, y: 0)
+                        .shadow(color: (colors.last ?? .clear).opacity(0.65), radius: 7, x: 0, y: 0)
                 }
             }
             .clipShape(Capsule())

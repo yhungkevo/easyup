@@ -26,6 +26,7 @@ swiftc -parse-as-library ${SDK_FLAGS[@]+"${SDK_FLAGS[@]}"} -o "$BIN" \
   Sources/EasyUp/Services/ClipboardWatcher.swift \
   Sources/EasyUp/Services/DownloadManager.swift \
   Sources/EasyUp/Services/FFmpegRunner.swift \
+  Sources/EasyUp/Services/LocalImporter.swift \
   Sources/EasyUp/Services/MediaInfo.swift \
   Sources/EasyUp/Services/ToolLocator.swift \
   Sources/EasyUp/Services/URLParser.swift \

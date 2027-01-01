@@ -78,6 +78,7 @@ struct SettingsView: View {
     var body: some View {
         ScrollView(.vertical) {
             VStack(spacing: 16) {
+                appearanceSection
                 generalSection
                 videoSection
                 SettingsToolsSection()
@@ -96,6 +97,91 @@ struct SettingsView: View {
             Button("Cancel", role: .cancel) { }
         } message: {
             Text("Your downloads and files are not touched.")
+        }
+    }
+
+    // MARK: Appearance
+
+    private var appearanceSection: some View {
+        SettingsSection(title: "Appearance", icon: "paintpalette.fill", tint: Color(hex: 0xFF7CB2)) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Window background")
+                            .font(.system(size: 13.5, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.94))
+                        Text("Lower lets more of your desktop show through the glass. 100% is solid.")
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(.white.opacity(0.48))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 12)
+                    Text("\(Int((settings.windowOpacity * 100).rounded()))%")
+                        .font(.system(size: 12.5, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(.white.opacity(0.92))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Capsule().fill(Color.white.opacity(0.09)))
+                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.16), lineWidth: 1))
+                }
+                HStack(spacing: 10) {
+                    Image(systemName: "circle.lefthalf.filled")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.45))
+                    Slider(value: $settings.windowOpacity, in: 0.3...1.0)
+                        .tint(settings.themePalette.accent)
+                    Image(systemName: "circle.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.75))
+                }
+                HStack(spacing: 8) {
+                    Text("PRESETS")
+                        .font(.system(size: 9.5, weight: .bold))
+                        .tracking(1.0)
+                        .foregroundStyle(.white.opacity(0.36))
+                    presetButton("Clear", value: 0.5)
+                    presetButton("Glass", value: 0.82)
+                    presetButton("Solid", value: 1.0)
+                    Spacer()
+                }
+            }
+            .padding(.vertical, 12)
+            RowDivider()
+            SettingRow(title: "Color mood", subtitle: "The colors that glow behind the glass.") {
+                GlassSegmented(
+                    options: BackdropTheme.allCases.map { SegmentOption(value: $0, label: $0.label) },
+                    selection: $settings.backdropTheme
+                )
+            }
+            RowDivider()
+            HStack(spacing: 14) {
+                BackdropPreview(theme: settings.backdropTheme, opacity: settings.windowOpacity)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Live preview")
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.9))
+                    Text("Shows how the window glass looks over a colorful desktop.")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.white.opacity(0.45))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+            }
+            .padding(.vertical, 10)
+        }
+    }
+
+    private func presetButton(_ title: String, value: Double) -> some View {
+        let selected = abs(settings.windowOpacity - value) < 0.02
+        return Button(title) {
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.72)) { settings.windowOpacity = value }
+        }
+        .buttonStyle(SecondaryButtonStyle())
+        .overlay {
+            if selected {
+                Capsule().strokeBorder(settings.themePalette.accent.opacity(0.85), lineWidth: 1)
+            }
         }
     }
 
@@ -226,5 +312,52 @@ struct SettingsView: View {
                 .foregroundStyle(.white.opacity(0.35))
         }
         .padding(.horizontal, 6)
+    }
+}
+
+/// Small live look at the window glass over a colorful desktop.
+struct BackdropPreview: View {
+    let theme: BackdropTheme
+    let opacity: Double
+
+    var body: some View {
+        let palette = BackdropPalette.palette(for: theme)
+        ZStack {
+            LinearGradient(
+                colors: [Color(hex: 0x3567D6), Color(hex: 0xD66A8E), Color(hex: 0x3FB58A)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            LinearGradient(colors: palette.base, startPoint: .topLeading, endPoint: .bottomTrailing)
+                .opacity(opacity)
+            GeometryReader { geo in
+                ZStack(alignment: .topLeading) {
+                    Circle()
+                        .fill(RadialGradient(colors: [palette.orbs[0].opacity(0.7), .clear], center: .center, startRadius: 0, endRadius: 44))
+                        .frame(width: 90, height: 90)
+                        .offset(x: -26, y: -22)
+                    Circle()
+                        .fill(RadialGradient(colors: [palette.orbs[1].opacity(0.6), .clear], center: .center, startRadius: 0, endRadius: 40))
+                        .frame(width: 86, height: 86)
+                        .offset(x: geo.size.width - 58, y: geo.size.height - 56)
+                }
+                .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+                .opacity(0.5 + 0.4 * (1 - opacity))
+            }
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(.ultraThinMaterial)
+                .frame(width: 58, height: 22)
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.white.opacity(0.32), lineWidth: 0.8))
+        }
+        .frame(width: 112, height: 70)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(
+            LinearGradient(
+                colors: [Color.white.opacity(0.45), Color.white.opacity(0.1)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            ), lineWidth: 1
+        ))
+        .shadow(color: .black.opacity(0.3), radius: 10, x: 0, y: 5)
     }
 }

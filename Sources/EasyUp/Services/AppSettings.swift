@@ -17,6 +17,23 @@ enum VideoQuality: String, CaseIterable, Identifiable {
     }
 }
 
+/// Color mood behind the translucent window.
+enum BackdropTheme: String, CaseIterable, Identifiable {
+    case aurora
+    case ember
+    case graphite
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .aurora: return "Aurora"
+        case .ember: return "Ember"
+        case .graphite: return "Graphite"
+        }
+    }
+}
+
 enum CookieSource: String, CaseIterable, Identifiable {
     case none
     case safari
@@ -65,6 +82,8 @@ final class AppSettings: ObservableObject {
         static let updateRepository = "updateRepository"
         static let autoCheckUpdates = "autoCheckUpdates"
         static let autoInstallUpdates = "autoInstallUpdates"
+        static let backdropTheme = "backdropTheme"
+        static let windowOpacity = "windowOpacity"
     }
 
     private let store: UserDefaults
@@ -123,6 +142,17 @@ final class AppSettings: ObservableObject {
     @Published var autoInstallUpdates: Bool {
         didSet { store.set(autoInstallUpdates, forKey: Keys.autoInstallUpdates) }
     }
+    @Published var backdropTheme: BackdropTheme {
+        didSet { store.set(backdropTheme.rawValue, forKey: Keys.backdropTheme) }
+    }
+    /// How strong the dark tint over the desktop blur is. Lower is clearer.
+    @Published var windowOpacity: Double {
+        didSet {
+            let clamped = min(max(windowOpacity, 0.3), 1.0)
+            if clamped != windowOpacity { windowOpacity = clamped; return }
+            store.set(windowOpacity, forKey: Keys.windowOpacity)
+        }
+    }
 
     init(store: UserDefaults = .standard) {
         self.store = store
@@ -148,6 +178,8 @@ final class AppSettings: ObservableObject {
         updateRepository = d.string(forKey: Keys.updateRepository) ?? ""
         autoCheckUpdates = d.object(forKey: Keys.autoCheckUpdates) as? Bool ?? true
         autoInstallUpdates = d.object(forKey: Keys.autoInstallUpdates) as? Bool ?? false
+        backdropTheme = BackdropTheme(rawValue: d.string(forKey: Keys.backdropTheme) ?? "") ?? .aurora
+        windowOpacity = min(max(d.object(forKey: Keys.windowOpacity) as? Double ?? 0.82, 0.3), 1.0)
     }
 
     var downloadDirectoryURL: URL {
@@ -187,5 +219,7 @@ final class AppSettings: ObservableObject {
         updateRepository = ""
         autoCheckUpdates = true
         autoInstallUpdates = false
+        backdropTheme = .aurora
+        windowOpacity = 0.82
     }
 }

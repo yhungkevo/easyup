@@ -1,9 +1,11 @@
 import AppKit
 import Combine
 import SwiftUI
+import UniformTypeIdentifiers
 
 enum AppTab {
     case downloads
+    case editor
     case settings
 }
 
@@ -16,6 +18,7 @@ final class AppModel: ObservableObject {
 
     let settings: AppSettings
     let downloads: DownloadManager
+    let importer: LocalImporter
     let updates: UpdateService
     private let clipboardWatcher: ClipboardWatcher
     private var bag = Set<AnyCancellable>()
@@ -25,6 +28,7 @@ final class AppModel: ObservableObject {
         let settings = AppSettings()
         self.settings = settings
         self.downloads = DownloadManager(settings: settings)
+        self.importer = LocalImporter(settings: settings)
         self.updates = UpdateService(settings: settings)
         self.clipboardWatcher = ClipboardWatcher()
 
@@ -76,6 +80,76 @@ final class AppModel: ObservableObject {
             return
         }
         inputText = url.absoluteString
+    }
+
+    /// Starts a download from the link on the clipboard. Used by the menu bar extra.
+    func downloadFromClipboardNow() {
+        guard let text = NSPasteboard.general.string(forType: .string),
+              let url = URLParser.firstURL(in: text) else {
+            flash("No link found on the clipboard.")
+            return
+        }
+        if downloads.enqueue(url: url) {
+            withAnimation(.spring(response: 0.36, dampingFraction: 0.78)) { tab = .downloads }
+            flash("Link copied — download started")
+        } else {
+            flash("That link is already in the list.")
+        }
+    }
+
+    // MARK: - Editor and drops
+
+    func openEditor(url: URL, title: String) {
+        importer.editing = EditorTarget(url: url, title: title)
+    }
+
+    /// Imports video files into the editor queue. Returns the number of new files.
+    @discardableResult
+    func importFileURLs(_ urls: [URL]) -> Int {
+        let videos = urls.filter { LocalImporter.isVideoFile($0) && FileManager.default.fileExists(atPath: $0.path) }
+        guard !videos.isEmpty else {
+            flash("Only video files can be opened in the Editor.")
+            return 0
+        }
+        let count = importer.importFiles(videos)
+        if count > 0 {
+            withAnimation(.spring(response: 0.36, dampingFraction: 0.78)) { tab = .editor }
+        }
+        return count
+    }
+
+    func handleDroppedLink(_ url: URL) {
+        if downloads.enqueue(url: url) {
+            withAnimation(.spring(response: 0.36, dampingFraction: 0.78)) { tab = .downloads }
+            flash("Link dropped — download started")
+        } else {
+            flash("That link is already in the list.")
+        }
+    }
+
+    func chooseVideoToEdit() {
+        let panel = NSOpenPanel()
+        panel.title = "Choose a Video"
+        panel.prompt = "Open"
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = true
+        panel.allowedContentTypes = [.movie, .video]
+        if panel.runModal() == .OK {
+            let urls = panel.urls
+            if !urls.isEmpty {
+                _ = importFileURLs(urls)
+            }
+        }
+    }
+
+    // MARK: - Window
+
+    func showApp() {
+        NSApp.activate()
+        if let window = NSApp.windows.first(where: { $0.canBecomeMain }) {
+            window.makeKeyAndOrderFront(nil)
+        }
     }
 
     // MARK: - Folder
@@ -154,12 +228,13 @@ struct EasyUpApp: App {
                 .environmentObject(model)
                 .environmentObject(model.settings)
                 .environmentObject(model.downloads)
+                .environmentObject(model.importer)
                 .environmentObject(model.updates)
-                .frame(minWidth: 920, minHeight: 640)
+                .frame(minWidth: 980, minHeight: 660)
                 .preferredColorScheme(.dark)
         }
         .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 1000, height: 720)
+        .defaultSize(width: 1080, height: 760)
         .windowResizability(.contentMinSize)
         .commands {
             CommandGroup(replacing: .appSettings) {
@@ -167,6 +242,87 @@ struct EasyUpApp: App {
                     .keyboardShortcut(",", modifiers: .command)
             }
             CommandGroup(replacing: .newItem) { }
+            CommandMenu("Navigate") {
+                Button("Downloads") {
+                    model.showApp()
+                    model.tab = .downloads
+                }
+                .keyboardShortcut("1", modifiers: .command)
+                Button("Editor") {
+                    model.showApp()
+                    model.tab = .editor
+                }
+                .keyboardShortcut("2", modifiers: .command)
+                Button("Settings") {
+                    model.showApp()
+                    model.tab = .settings
+                }
+                .keyboardShortcut("3", modifiers: .command)
+                Divider()
+                Button("Edit a Video…") {
+                    model.showApp()
+                    model.tab = .editor
+                    model.chooseVideoToEdit()
+                }
+                .keyboardShortcut("o", modifiers: .command)
+            }
         }
+
+        MenuBarExtra {
+            MenuBarMenu()
+                .environmentObject(model)
+                .environmentObject(model.settings)
+                .environmentObject(model.downloads)
+                .environmentObject(model.importer)
+                .environmentObject(model.updates)
+        } label: {
+            Image(systemName: "arrow.down.circle")
+        }
+        .menuBarExtraStyle(.menu)
+    }
+}
+
+struct MenuBarMenu: View {
+    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var downloads: DownloadManager
+    @EnvironmentObject private var updates: UpdateService
+
+    private var activeCount: Int {
+        downloads.items.filter { $0.status.isActive }.count
+    }
+
+    var body: some View {
+        Button("Open easyup!") {
+            model.showApp()
+        }
+        Divider()
+        Button("Download Link from Clipboard") {
+            model.showApp()
+            model.downloadFromClipboardNow()
+        }
+        Button("Edit a Video…") {
+            model.showApp()
+            model.tab = .editor
+            model.chooseVideoToEdit()
+        }
+        Button("Show Downloads Folder") {
+            model.revealDownloadFolder()
+        }
+        Divider()
+        if activeCount > 0 {
+            Text("\(activeCount) download\(activeCount == 1 ? "" : "s") in progress")
+        } else {
+            Text("Queue is empty")
+        }
+        Button("Check for Updates…") {
+            model.showApp()
+            model.tab = .settings
+            updates.check(manual: true)
+        }
+        Divider()
+        Button("Quit easyup!") {
+            NSApp.terminate(nil)
+        }
+        .keyboardShortcut("q", modifiers: .command)
     }
 }

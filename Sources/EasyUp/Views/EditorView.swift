@@ -253,7 +253,8 @@ struct EditorView: View {
             }
             .padding(18)
         }
-        .frame(width: 940, height: 680)
+        .frame(width: 960, height: 700)
+        .easyTheme(settings.themePalette)
         .preferredColorScheme(.dark)
         .task {
             await model.loadIfNeeded()

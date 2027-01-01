@@ -21,6 +21,8 @@ struct CheckRunner {
         testNextCheckDate()
         testURLParsing()
         testFilenameTemplateValidation()
+        testBackdropSettings()
+        testLocalVideoDetection()
         testPortraitAspectGeometry()
         await testQueueRespectsLimitAndCompletesAll()
         await testRaisingLimitStartsWaitingItems()
@@ -102,6 +104,45 @@ struct CheckRunner {
         check(settings.safeFilenameTemplate == AppSettings.defaultTemplate, "Template with a leading dash falls back")
         settings.filenameTemplate = "   "
         check(settings.safeFilenameTemplate == AppSettings.defaultTemplate, "Empty template falls back")
+    }
+
+    // MARK: - Appearance and local imports
+
+    @MainActor
+    static func testBackdropSettings() {
+        let suite = "easyup-checks-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let settings = AppSettings(store: defaults)
+        check(settings.backdropTheme == .aurora, "Default color mood is Aurora")
+        check(abs(settings.windowOpacity - 0.82) < 0.001, "Default window opacity is 82%")
+
+        settings.backdropTheme = .ember
+        settings.windowOpacity = 0.5
+        let reloaded = AppSettings(store: defaults)
+        check(reloaded.backdropTheme == .ember, "Color mood is saved")
+        check(abs(reloaded.windowOpacity - 0.5) < 0.001, "Window opacity is saved")
+
+        reloaded.windowOpacity = 0.05
+        check(abs(reloaded.windowOpacity - 0.3) < 0.001, "Window opacity is clamped to the minimum")
+        reloaded.windowOpacity = 5
+        check(abs(reloaded.windowOpacity - 1.0) < 0.001, "Window opacity is clamped to the maximum")
+
+        reloaded.backdropTheme = .aurora
+        reloaded.windowOpacity = 0.82
+        reloaded.resetToDefaults()
+        check(reloaded.backdropTheme == .aurora, "Reset keeps Aurora")
+        check(abs(reloaded.windowOpacity - 0.82) < 0.001, "Reset restores window opacity")
+    }
+
+    @MainActor
+    static func testLocalVideoDetection() {
+        check(LocalImporter.isVideoFile(URL(fileURLWithPath: "/tmp/clip.mov")), "MOV is a video")
+        check(LocalImporter.isVideoFile(URL(fileURLWithPath: "/tmp/clip.MP4")), "MP4 is a video")
+        check(LocalImporter.isVideoFile(URL(fileURLWithPath: "/tmp/clip.webm")), "WebM is a video")
+        check(!LocalImporter.isVideoFile(URL(fileURLWithPath: "/tmp/notes.txt")), "TXT is not a video")
+        check(!LocalImporter.isVideoFile(URL(fileURLWithPath: "/tmp/photo.jpg")), "JPG is not a video")
     }
 
     // MARK: - Video geometry
