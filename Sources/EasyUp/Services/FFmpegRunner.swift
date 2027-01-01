@@ -23,12 +23,14 @@ enum FFmpegRunner {
     static func run(executable: URL,
                     arguments: [String],
                     totalDuration: Double?,
+                    qualityOfService: QualityOfService = .utility,
                     onProgress: (@Sendable (Double) -> Void)? = nil,
                     onSpawn: (@Sendable (Process) -> Void)? = nil) async -> RunResult {
         await withCheckedContinuation { continuation in
             let process = Process()
             process.executableURL = executable
             process.arguments = arguments
+            process.qualityOfService = qualityOfService
             let pipe = Pipe()
             process.standardOutput = pipe
             process.standardError = pipe
@@ -105,6 +107,7 @@ enum FFmpegRunner {
             let process = Process()
             process.executableURL = executable
             process.arguments = arguments
+            process.qualityOfService = .utility
             let outPipe = Pipe()
             let errPipe = Pipe()
             process.standardOutput = outPipe

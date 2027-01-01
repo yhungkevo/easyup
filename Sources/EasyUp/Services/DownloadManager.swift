@@ -24,9 +24,20 @@ final class DownloadManager: ObservableObject {
     private var fixProgress: [UUID: Double] = [:]
     private var lastFixPublish: [UUID: Date] = [:]
     private var optimizing: Set<UUID> = []
+    private var bag = Set<AnyCancellable>()
+    private var isPumping = false
+    private var needsPump = false
 
     init(settings: AppSettings) {
         self.settings = settings
+        // Start waiting items when the user raises the limit.
+        // @Published sends before the new value is stored, so pump on the next turn.
+        settings.$maxConcurrent
+            .dropFirst()
+            .sink { [weak self] _ in
+                Task { @MainActor in self?.pump() }
+            }
+            .store(in: &bag)
     }
 
     // MARK: - Public API
@@ -101,14 +112,24 @@ final class DownloadManager: ObservableObject {
     // MARK: - Queue
 
     private func pump() {
-        let limit = max(1, min(settings.maxConcurrent, 4))
-        while processes.count + optimizing.count < limit {
-            let next = items
-                .filter { $0.status == .queued }
-                .min { $0.addedAt < $1.addedAt }
-            guard let next else { break }
-            start(next.id)
+        // A failed start can call pump again. Queue it instead of recursing.
+        if isPumping {
+            needsPump = true
+            return
         }
+        isPumping = true
+        defer { isPumping = false }
+        let limit = max(1, min(settings.maxConcurrent, 4))
+        repeat {
+            needsPump = false
+            while processes.count + optimizing.count < limit {
+                let next = items
+                    .filter { $0.status == .queued }
+                    .min { $0.addedAt < $1.addedAt }
+                guard let next else { break }
+                start(next.id)
+            }
+        } while needsPump
     }
 
     private func start(_ id: UUID) {
@@ -138,6 +159,7 @@ final class DownloadManager: ObservableObject {
         process.executableURL = ytDlp
         process.arguments = buildArguments(url: items[index].url, directory: directory, ffmpeg: ffmpeg)
         process.environment = ToolLocator.environment(ffmpeg: ffmpeg)
+        process.qualityOfService = .utility
         process.standardInput = FileHandle.nullDevice
 
         let pipe = Pipe()
@@ -164,6 +186,7 @@ final class DownloadManager: ObservableObject {
 
         let reader = pipe.fileHandleForReading
         Task.detached(priority: .utility) { [weak self] in
+            guard let self else { return }
             var tail = Data()
             while true {
                 let chunk: Data
@@ -178,16 +201,21 @@ final class DownloadManager: ObservableObject {
                     let lineData = tail.subdata(in: tail.startIndex..<newline)
                     tail.removeSubrange(tail.startIndex...newline)
                     let line = String(decoding: lineData, as: UTF8.self)
-                    await MainActor.run { self?.consume(line: line, for: id) }
+                    await self.consume(line: line, for: id)
                 }
             }
             if !tail.isEmpty {
                 let line = String(decoding: tail, as: UTF8.self)
-                await MainActor.run { self?.consume(line: line, for: id) }
+                await self.consume(line: line, for: id)
             }
-            exited.wait()
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                DispatchQueue.global(qos: .utility).async {
+                    exited.wait()
+                    continuation.resume()
+                }
+            }
             let status = process.terminationStatus
-            await MainActor.run { self?.processEnded(id, status: status) }
+            await self.processEnded(id, status: status)
         }
     }
 
@@ -276,7 +304,7 @@ final class DownloadManager: ObservableObject {
             if wasStarting { items[index].status = .downloading }
 
             let now = Date()
-            let due = wasStarting || fraction >= 1.0 || now.timeIntervalSince(lastPublish[id] ?? .distantPast) >= 0.12
+            let due = wasStarting || fraction >= 1.0 || now.timeIntervalSince(lastPublish[id] ?? .distantPast) >= 0.2
             if due {
                 lastPublish[id] = now
                 maxProgress[id] = fraction
@@ -373,28 +401,40 @@ final class DownloadManager: ObservableObject {
         fixProgress[id] = 0
 
         Task.detached(priority: .utility) { [weak self] in
+            guard let self else { return }
             guard let info = await MediaProbe.probe(file: source, ffprobe: ffprobe) else {
-                await MainActor.run { self?.complete(id, source: source, note: "Auto-fix skipped: the video could not be read.") }
+                await self.complete(id, source: source, note: "Auto-fix skipped: the video could not be read.")
                 return
             }
             let action = MediaFixer.plan(for: info)
             switch action {
             case .none:
-                await MainActor.run { self?.complete(id, source: source, note: nil) }
+                await self.complete(id, source: source, note: nil)
             case .skip(let message):
-                await MainActor.run { self?.complete(id, source: source, note: message) }
+                await self.complete(id, source: source, note: message)
             case .remuxCopy, .transcode(_):
+                let cancelledBeforeFix = await self.cancelled.contains(id)
+                if cancelledBeforeFix {
+                    await self.complete(id, source: source, note: nil)
+                    return
+                }
                 let result = await MediaFixer.fix(
                     source: source,
                     info: info,
                     action: action,
                     ffmpeg: ffmpeg,
                     onProgress: { fraction in
-                        Task { @MainActor in self?.publishFixProgress(id, fraction) }
+                        Task { @MainActor in self.publishFixProgress(id, fraction) }
                     },
                     onSpawn: { process in
                         Task { @MainActor in
-                            if self?.optimizing.contains(id) == true { self?.fixProcesses[id] = process }
+                            guard self.optimizing.contains(id) else { return }
+                            // Cancel was pressed before the process was tracked.
+                            if self.cancelled.contains(id) {
+                                process.terminate()
+                            } else {
+                                self.fixProcesses[id] = process
+                            }
                         }
                     }
                 )
@@ -408,11 +448,9 @@ final class DownloadManager: ObservableObject {
                     } else {
                         note = "Converted to a compatible MP4."
                     }
-                    await MainActor.run { self?.complete(id, source: url, note: note) }
+                    await self.complete(id, source: url, note: note)
                 case .failure(let error):
-                    await MainActor.run {
-                        self?.complete(id, source: source, note: "Auto-fix failed. The original file is kept. \(error.message)")
-                    }
+                    await self.complete(id, source: source, note: "Auto-fix failed. The original file is kept. \(error.message)")
                 }
             }
         }
@@ -421,7 +459,7 @@ final class DownloadManager: ObservableObject {
     private func publishFixProgress(_ id: UUID, _ fraction: Double) {
         guard optimizing.contains(id), let index = items.firstIndex(where: { $0.id == id }) else { return }
         let now = Date()
-        let due = fraction >= 1 || now.timeIntervalSince(lastFixPublish[id] ?? .distantPast) >= 0.1
+        let due = fraction >= 1 || now.timeIntervalSince(lastFixPublish[id] ?? .distantPast) >= 0.2
         guard due else { return }
         lastFixPublish[id] = now
         fixProgress[id] = fraction
@@ -477,7 +515,7 @@ final class DownloadManager: ObservableObject {
         if settings.playSoundOnComplete {
             NSSound(named: NSSound.Name("Glass"))?.play()
         }
-        NSApp.requestUserAttention(.informationalRequest)
+        NSApp?.requestUserAttention(.informationalRequest)
     }
 
     // MARK: - Parsing helpers

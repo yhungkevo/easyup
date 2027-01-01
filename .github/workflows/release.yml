@@ -36,6 +36,11 @@ jobs:
           assets="dist/easyup-*.zip dist/easyup-*.dmg"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" $assets --clobber
+            if [ -s RELEASE_NOTES.md ]; then
+              gh release edit "$TAG" --notes-file RELEASE_NOTES.md
+            fi
+          elif [ -s RELEASE_NOTES.md ]; then
+            gh release create "$TAG" $assets --title "$title" --notes-file RELEASE_NOTES.md
           else
             gh release create "$TAG" $assets --title "$title" --generate-notes
           fi

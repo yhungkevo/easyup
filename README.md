@@ -45,6 +45,14 @@ The app is **ad-hoc signed**, not notarized. macOS may warn on first open on ano
 
 Build note: when only Command Line Tools are installed (no Xcode), the default SDK has no SwiftUI macro plugin. The build script uses the bundled `MacOSX 26.x` SDK in that case.
 
+## Tests
+
+```bash
+bash scripts/test.sh
+```
+
+Builds and runs the logic checks in `Tests/EasyUpChecks` with `swiftc`. They need no Xcode and no XCTest. The checks cover the download queue (parallel limit, duplicate links, raising the limit, cancel, failure handling) and core logic (version comparison, link parsing, file name template checks, video geometry). The queue checks use a small fake yt-dlp script, so they need no network.
+
 ## Updates through GitHub
 
 The app reads the latest release from `https://api.github.com/repos/<owner>/<repo>/releases/latest` and expects two assets on the release: `easyup-<version>.zip` and `easyup-<version>.dmg`.
@@ -55,7 +63,9 @@ You can also type `owner/repo` in Settings → Updates at any time.
 
 The app checks releases without a sign-in, so the repository must stay public for the updater to work. A private repository gives "No releases were found" in the app.
 
-To publish an update, run `bash scripts/release.sh 2.0.1 "What changed"`. This updates `VERSION`, commits, creates tag `v2.0.1` and pushes. The workflow in `.github/workflows/release.yml` downloads the tools, builds the app, ZIP and DMG, and creates the GitHub Release with those files. The installed app finds the new release at its next check (or with Check for updates) and installs it in place.
+To publish an update, write the change list in `RELEASE_NOTES.md`, then run `bash scripts/release.sh 2.0.2 "Short summary"`. This updates `VERSION`, commits, creates tag `v2.0.2` and pushes. The workflow in `.github/workflows/release.yml` downloads the tools, builds the app, ZIP and DMG, and creates the GitHub Release with those files. The release page uses `RELEASE_NOTES.md` as its notes, and the in-app update banner shows the first line of those notes. The installed app finds the new release at its next check (or with Check for updates) and installs it in place.
+
+Publish every major change as a new version with `RELEASE_NOTES.md`, so the GitHub release page has a clear list of what changed.
 
 In-app updates need the app to run from a writable folder (usually `/Applications`) and not from a translocated download. If the app cannot replace itself, it says why and offers the release page instead.
 

@@ -283,13 +283,16 @@ struct WindowAccessor: NSViewRepresentable {
 }
 
 final class WindowConfigView: NSView {
+    private weak var configuredWindow: NSWindow?
+
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         configure()
     }
 
     func configure() {
-        guard let window else { return }
+        guard let window, window !== configuredWindow else { return }
+        configuredWindow = window
         window.title = "easyup!"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true

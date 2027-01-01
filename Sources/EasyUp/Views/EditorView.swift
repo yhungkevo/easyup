@@ -1,4 +1,5 @@
 import AVFoundation
+import AppKit
 import AVKit
 import SwiftUI
 
@@ -124,7 +125,7 @@ final class PlaybackController: ObservableObject {
         player.replaceCurrentItem(with: item)
         player.actionAtItemEnd = .pause
         timeObserver = player.addPeriodicTimeObserver(
-            forInterval: CMTime(seconds: 0.05, preferredTimescale: 600),
+            forInterval: CMTime(seconds: 0.1, preferredTimescale: 600),
             queue: .main
         ) { [weak self] time in
             Task { @MainActor in self?.tick(time.seconds) }
@@ -187,7 +188,10 @@ final class PlaybackController: ObservableObject {
             currentTime = trimEnd
             return
         }
-        currentTime = seconds
+        // Skip tiny steps so SwiftUI does not redraw for no visible change.
+        if abs(seconds - currentTime) >= 0.01 {
+            currentTime = seconds
+        }
     }
 
     private func serverIsPastEnd(_ seconds: Double) -> Bool {
@@ -268,6 +272,10 @@ struct EditorView: View {
         }
         .onChange(of: model.edits.normalizeAudio) { _, normalize in
             controller.applyGain(normalize ? 0 : model.edits.audioGainDB)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.willResignActiveNotification)) { _ in
+            // Do not keep decoding video while another app is in front.
+            controller.pause()
         }
         .onDisappear {
             controller.pause()

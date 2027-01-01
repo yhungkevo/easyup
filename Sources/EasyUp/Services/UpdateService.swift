@@ -41,6 +41,9 @@ struct UpdateError: LocalizedError {
 /// Progress callback for the update download.
 final class UpdateDownloadDelegate: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
     private let onProgress: @Sendable (Double) -> Void
+    private let lock = NSLock()
+    private var lastSent: TimeInterval = 0
+    private var lastFraction: Double = -1
 
     init(onProgress: @escaping @Sendable (Double) -> Void) {
         self.onProgress = onProgress
@@ -52,7 +55,18 @@ final class UpdateDownloadDelegate: NSObject, URLSessionTaskDelegate, @unchecked
                     totalBytesWritten: Int64,
                     totalBytesExpectedToWrite: Int64) {
         guard totalBytesExpectedToWrite > 0 else { return }
-        onProgress(min(1, Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)))
+        let fraction = min(1, Double(totalBytesWritten) / Double(totalBytesExpectedToWrite))
+        let now = Date().timeIntervalSinceReferenceDate
+        lock.lock()
+        let changed = abs(fraction - lastFraction) >= 0.002 || fraction >= 1
+        let due = changed && (fraction >= 1 || now - lastSent >= 0.15)
+        if due {
+            lastSent = now
+            lastFraction = fraction
+        }
+        lock.unlock()
+        guard due else { return }
+        onProgress(fraction)
     }
 }
 
@@ -153,6 +167,7 @@ final class UpdateService: ObservableObject {
     /// Runs a check at launch, then at 00:00 and 12:00 local time each day.
     func start() {
         guard scheduler == nil else { return }
+        cleanupStaleWorkItems()
         scheduler = Task { [weak self] in
             guard let self else { return }
             if self.settings.autoCheckUpdates, self.repository != nil {
@@ -301,43 +316,72 @@ final class UpdateService: ObservableObject {
         phase = .downloading(release, 0)
         installTask = Task { [weak self] in
             guard let self else { return }
+            var workDir: URL?
             do {
                 let zipFile = try await self.download(zipURL: zipURL, release: release)
+                workDir = zipFile.deletingLastPathComponent()
                 try await self.prepareAndLaunch(zipFile: zipFile, release: release)
             } catch {
+                if let workDir { try? FileManager.default.removeItem(at: workDir) }
                 self.phase = .failed(error.localizedDescription)
             }
             self.installTask = nil
         }
     }
 
-    private func download(zipURL: URL, release: UpdateRelease) async throws -> URL {
-        let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("easyup-update-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let zipFile = dir.appendingPathComponent("easyup-update.zip")
-
-        var request = URLRequest(url: zipURL)
-        request.setValue("easyup-updater", forHTTPHeaderField: "User-Agent")
-        let delegate = UpdateDownloadDelegate { [weak self] fraction in
-            Task { @MainActor in
-                guard let self, case .downloading(let current, _) = self.phase else { return }
-                self.phase = .downloading(current, fraction)
+    /// Removes old update folders left behind by a crash or a killed process.
+    private func cleanupStaleWorkItems() {
+        let fm = FileManager.default
+        let tmp = fm.temporaryDirectory
+        guard let entries = try? fm.contentsOfDirectory(
+            at: tmp,
+            includingPropertiesForKeys: [.contentModificationDateKey],
+            options: []
+        ) else { return }
+        let cutoff = Date().addingTimeInterval(-3600)
+        for url in entries {
+            let name = url.lastPathComponent
+            guard name.hasPrefix("easyup-update-") || name.hasPrefix("easyup-backup-") else { continue }
+            let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?
+                .contentModificationDate ?? .distantPast
+            if modified < cutoff {
+                try? fm.removeItem(at: url)
             }
         }
-        let (tempURL, response) = try await session.download(for: request, delegate: delegate)
-        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
-            throw UpdateError("The update download failed.")
-        }
-        let size = (try? FileManager.default.attributesOfItem(atPath: tempURL.path)[.size] as? NSNumber)?.int64Value ?? 0
-        guard size > 0 else { throw UpdateError("The update file is empty.") }
+    }
+
+    private func download(zipURL: URL, release: UpdateRelease) async throws -> URL {
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory
+            .appendingPathComponent("easyup-update-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        let zipFile = dir.appendingPathComponent("easyup-update.zip")
         do {
-            try FileManager.default.moveItem(at: tempURL, to: zipFile)
+            var request = URLRequest(url: zipURL)
+            request.setValue("easyup-updater", forHTTPHeaderField: "User-Agent")
+            let delegate = UpdateDownloadDelegate { [weak self] fraction in
+                Task { @MainActor in
+                    guard let self, case .downloading(let current, _) = self.phase else { return }
+                    self.phase = .downloading(current, fraction)
+                }
+            }
+            let (tempURL, response) = try await session.download(for: request, delegate: delegate)
+            guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+                throw UpdateError("The update download failed.")
+            }
+            let size = (try? fm.attributesOfItem(atPath: tempURL.path)[.size] as? NSNumber)?.int64Value ?? 0
+            guard size > 0 else { throw UpdateError("The update file is empty.") }
+            do {
+                try fm.moveItem(at: tempURL, to: zipFile)
+            } catch {
+                throw UpdateError("Could not save the update file: \(error.localizedDescription)")
+            }
+            _ = release
+            return zipFile
         } catch {
-            throw UpdateError("Could not save the update file: \(error.localizedDescription)")
+            try? fm.removeItem(at: dir)
+            throw error
         }
-        _ = release
-        return zipFile
     }
 
     /// The helper waits for this process to quit, swaps the bundles, restores
@@ -349,6 +393,7 @@ final class UpdateService: ObservableObject {
     TARGET="$3"
     BACKUP="$4"
     LOG="$5"
+    WORKDIR="$6"
     i=0
     while kill -0 "$OLD_PID" 2>/dev/null && [ "$i" -lt 200 ]; do
       sleep 0.1
@@ -359,6 +404,7 @@ final class UpdateService: ObservableObject {
         rm -rf "$BACKUP" >>"$LOG" 2>&1
         /usr/bin/xattr -dr com.apple.quarantine "$TARGET" >>"$LOG" 2>&1
         /usr/bin/open "$TARGET" >>"$LOG" 2>&1
+        ( sleep 2; rm -rf "$WORKDIR" ) >/dev/null 2>&1 &
       else
         mv "$BACKUP" "$TARGET" >>"$LOG" 2>&1
       fi
@@ -406,7 +452,8 @@ final class UpdateService: ObservableObject {
             newApp.path,
             target.path,
             backup.path,
-            log.path
+            log.path,
+            workDir.path
         ]
         process.standardInput = FileHandle.nullDevice
         do {

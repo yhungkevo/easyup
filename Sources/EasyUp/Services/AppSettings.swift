@@ -67,7 +67,7 @@ final class AppSettings: ObservableObject {
         static let autoInstallUpdates = "autoInstallUpdates"
     }
 
-    private let store = UserDefaults.standard
+    private let store: UserDefaults
 
     @Published var downloadDirectory: String {
         didSet { store.set(downloadDirectory, forKey: Keys.downloadDirectory) }
@@ -124,8 +124,9 @@ final class AppSettings: ObservableObject {
         didSet { store.set(autoInstallUpdates, forKey: Keys.autoInstallUpdates) }
     }
 
-    init() {
-        let d = UserDefaults.standard
+    init(store: UserDefaults = .standard) {
+        self.store = store
+        let d = store
         let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first?.path
             ?? NSHomeDirectory() + "/Downloads"
 

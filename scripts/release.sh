@@ -1,7 +1,7 @@
 #!/bin/bash
 # Starts a release: sets VERSION, commits the working tree, creates tag v<version>
 # and pushes both to origin. GitHub Actions then builds and publishes the release
-# that the in-app updater sees.
+# that the in-app updater sees, using RELEASE_NOTES.md as the release notes.
 #
 # Usage: scripts/release.sh <major.minor.patch> ["commit message"]
 set -euo pipefail
@@ -22,6 +22,10 @@ if ! git remote get-url origin >/dev/null 2>&1; then
 fi
 if ! git config user.name >/dev/null 2>&1 || ! git config user.email >/dev/null 2>&1; then
   echo "error: git user.name or user.email is not set." >&2
+  exit 1
+fi
+if [ ! -s RELEASE_NOTES.md ]; then
+  echo "error: RELEASE_NOTES.md is missing or empty. Write the update notes first." >&2
   exit 1
 fi
 

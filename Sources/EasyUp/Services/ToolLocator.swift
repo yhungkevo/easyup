@@ -106,6 +106,7 @@ enum ToolProbe {
             DispatchQueue.global(qos: .utility).async {
                 let process = Process()
                 process.executableURL = executable
+                process.qualityOfService = .utility
                 let name = executable.lastPathComponent.lowercased()
                 let needsSingleDash = name.contains("ffmpeg") || name.contains("ffprobe")
                 process.arguments = [needsSingleDash ? "-version" : "--version"]
@@ -113,18 +114,19 @@ enum ToolProbe {
                 process.standardOutput = pipe
                 process.standardError = FileHandle.nullDevice
                 process.standardInput = FileHandle.nullDevice
-                process.terminationHandler = { _ in
-                    let data = pipe.fileHandleForReading.readDataToEndOfFile()
-                    let text = String(decoding: data, as: UTF8.self)
-                    let firstLine = text.split(whereSeparator: { $0.isNewline }).first.map(String.init) ?? ""
-                    continuation.resume(returning: parse(firstLine))
-                }
                 do {
                     try process.run()
                     try? pipe.fileHandleForWriting.close()
                 } catch {
                     continuation.resume(returning: nil)
+                    return
                 }
+                // Read while the tool runs so a large output cannot block it.
+                let data = pipe.fileHandleForReading.readDataToEndOfFile()
+                process.waitUntilExit()
+                let text = String(decoding: data, as: UTF8.self)
+                let firstLine = text.split(whereSeparator: { $0.isNewline }).first.map(String.init) ?? ""
+                continuation.resume(returning: parse(firstLine))
             }
         }
     }

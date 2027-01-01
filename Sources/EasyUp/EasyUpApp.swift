@@ -42,6 +42,7 @@ final class AppModel: ObservableObject {
 
         settings.$ytDlpPath
             .merge(with: settings.$ffmpegPath)
+            .dropFirst(2)
             .debounce(for: .milliseconds(350), scheduler: RunLoop.main)
             .sink { [weak self] _ in self?.refreshTools() }
             .store(in: &bag)

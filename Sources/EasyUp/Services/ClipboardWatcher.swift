@@ -22,9 +22,11 @@ final class ClipboardWatcher {
         lastChangeCount = pasteboard.changeCount
         guard enabled else { return }
 
-        let timer = Timer(timeInterval: 0.45, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 0.6, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in self?.poll() }
         }
+        // Let macOS group this timer with other work to save power.
+        timer.tolerance = 0.15
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
     }

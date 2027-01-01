@@ -359,6 +359,7 @@ enum VideoEditor {
             executable: ffmpeg,
             arguments: plan.arguments,
             totalDuration: plan.outputDuration,
+            qualityOfService: .userInitiated,
             onProgress: onProgress,
             onSpawn: onSpawn
         )
